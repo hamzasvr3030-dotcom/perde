@@ -14,6 +14,10 @@ class App : Application(), SingletonImageLoader.Factory {
     override fun onCreate() {
         super.onCreate()
         Prefs.init(this)
+        if (!Prefs.sp.getBoolean("k3style", false)) {   // 3.0: yeni görünüm bir kez seçilir
+            Prefs.uiStyle = UiStyle.ALL.lastIndex; Prefs.accent = -1
+            Prefs.sp.edit().putBoolean("k3style", true).apply()
+        }
         ThemeState.load()
         Report.init(this)
         ListenLog.init(this)
@@ -22,6 +26,8 @@ class App : Application(), SingletonImageLoader.Factory {
         MediaWatch.start(this)
         Headset.start(this)
         FollowWorker.schedule(this)
+        K3.initKasa(this)
+        runCatching { DeviceEq.start(this) }
     }
 
     override fun newImageLoader(context: PlatformContext): ImageLoader =

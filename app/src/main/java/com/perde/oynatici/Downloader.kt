@@ -586,7 +586,7 @@ object Dl {
                 r.addOption("--downloader-args", "ffmpeg_i:-reconnect 1 -reconnect_streamed 1 -reconnect_delay_max 5")
             }
             if (o.chapters) r.addOption("--embed-chapters")
-            if (subs) { r.addOption("--write-subs"); r.addOption("--write-auto-subs"); r.addOption("--sub-langs", "tr,en"); r.addOption("--convert-subs", "srt") }
+            if (subs) { r.addOption("--write-subs"); r.addOption("--write-auto-subs"); r.addOption("--sub-langs", "tr,en"); r.addOption("--convert-subs", "srt"); r.addOption("--embed-subs") }
             if (o.sponsor) r.addOption("--sponsorblock-remove", "sponsor,selfpromo,interaction")
             r.addOption("-o", "%(title).90B [%(id)s].%(ext)s")
         }
@@ -730,7 +730,7 @@ object Dl {
     suspend fun checkFollow(ctx: Context, f: Follow, notify: Boolean): Int {
         val a = try { Web.analyze(ctx, f.url) } catch (_: Exception) { return -1 }
         if (a !is Web.Analysis.Multi) return -1
-        val fresh = a.entries.map { it.id }.filter { it !in f.known }
+        val fresh = a.entries.filter { it.id !in f.known && K3.allow(it) }.map { it.id }
         main.post {
             val i = follows.indexOfFirst { it.url == f.url }
             if (i >= 0) { follows[i] = follows[i].copy(newIds = fresh, checkedAt = System.currentTimeMillis()); saveFollows() }

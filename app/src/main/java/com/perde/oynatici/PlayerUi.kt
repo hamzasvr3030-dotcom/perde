@@ -85,7 +85,7 @@ import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
-private val SUB_COLORS = listOf(0xFFFFFFFF.toInt() to "Beyaz", 0xFFFFE14D.toInt() to "Sarı", 0xFF7FE7FF.toInt() to "Mavi", 0xFFB6FF8A.toInt() to "Yeşil", 0xFFFFB38F.toInt() to "Turuncu")
+val SUB_COLORS = listOf(0xFFFFFFFF.toInt() to "Beyaz", 0xFFFFE14D.toInt() to "Sarı", 0xFF7FE7FF.toInt() to "Mavi", 0xFFB6FF8A.toInt() to "Yeşil", 0xFFFFB38F.toInt() to "Turuncu")
 private val TRL = Locale.forLanguageTag("tr")
 
 fun fmtSpeed(s: Float): String =
@@ -124,6 +124,7 @@ fun PlayerScreen(a: PlayerActivity) {
             )
         } else CastPanel(a)
 
+        val subLift = ui.subStyleVer.let { Prefs.subLift }
         AndroidView(
             factory = { ctx -> SubtitleView(ctx).also { a.subtitleView = it } },
             update = { sv ->
@@ -131,13 +132,15 @@ fun PlayerScreen(a: PlayerActivity) {
                 val fg = SUB_COLORS.getOrElse(Prefs.subColor) { SUB_COLORS[0] }.first
                 val bg = when (Prefs.subBg) { 0 -> android.graphics.Color.TRANSPARENT; 1 -> 0x99000000.toInt(); else -> android.graphics.Color.BLACK }
                 sv.setStyle(CaptionStyleCompat(fg, bg, android.graphics.Color.TRANSPARENT,
-                    if (Prefs.subBg == 0) CaptionStyleCompat.EDGE_TYPE_OUTLINE else CaptionStyleCompat.EDGE_TYPE_NONE,
+                    when (Prefs.subEdge) { 1 -> CaptionStyleCompat.EDGE_TYPE_OUTLINE; 2 -> CaptionStyleCompat.EDGE_TYPE_DROP_SHADOW; 3 -> CaptionStyleCompat.EDGE_TYPE_NONE
+                        else -> if (Prefs.subBg == 0) CaptionStyleCompat.EDGE_TYPE_OUTLINE else CaptionStyleCompat.EDGE_TYPE_NONE },
                     android.graphics.Color.BLACK, Typeface.DEFAULT_BOLD))
                 sv.setFractionalTextSize(SubtitleView.DEFAULT_TEXT_SIZE_FRACTION * Prefs.subScale)
                 sv.setApplyEmbeddedFontSizes(false)
             },
-            modifier = Modifier.fillMaxSize().padding(bottom = if (ui.showControls && !ui.inPip) 120.dp else 8.dp)
+            modifier = Modifier.fillMaxSize().padding(bottom = (if (ui.showControls && !ui.inPip) 120.dp else 8.dp) + (subLift * 4).dp)
         )
+        DualSubOverlay(a, Modifier.align(Alignment.TopCenter).padding(top = if (ui.showControls) 76.dp else 28.dp))
 
         Box(Modifier.fillMaxSize().pointerInput(Unit) { playerGestures(a) })
 
@@ -610,6 +613,7 @@ private fun PlayerSheet(a: PlayerActivity, s: Sheet) {
                 Sheet.CHAPTERS -> ChaptersSheet(a)
                 Sheet.BOOKMARKS -> BookmarksSheet(a)
                 Sheet.INTRO -> IntroSheet(a)
+                Sheet.WORDS -> WordsSheet(a)
                 Sheet.ONLINE -> OnlineSubsSheet(a)
                 Sheet.DOWNLOAD -> DlOptionsContent(false, 1, a.curKey()) { o, at ->
                     a.curKey()?.let { k -> Dl.addSingles(a, listOf(Triple(k, ui.title, Web.cached(k)?.thumb)), o, at) }
@@ -648,7 +652,9 @@ private fun SubsSheet(a: PlayerActivity) {
         OffsetRow(ui.subOff) { a.setSubOffset(it) }
         TextButton(onClick = { a.removeExtSub() }) { Text("Harici altyazıyı kaldır") }
     }
+    SecondSubSection(a)
     Section("Görünüm")
+    SubPreview(a)
     var scale by remember { mutableFloatStateOf(Prefs.subScale) }
     Text("Yazı boyutu: %${(scale * 100).toInt()}")
     Slider(scale, { scale = it; Prefs.subScale = it; a.applySubStyle() }, valueRange = 0.5f..2.5f)
@@ -665,6 +671,7 @@ private fun SubsSheet(a: PlayerActivity) {
             FilterChip(selected = bg == i, onClick = { bg = i; Prefs.subBg = i; a.applySubStyle() }, label = { Text(n) })
         }
     }
+    SubExtraStyle(a)
     Section("Karakter kodlaması (ş, ğ, ı bozuk çıkıyorsa değiştir)")
     var enc by remember { mutableIntStateOf(Prefs.subEnc) }
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -778,6 +785,7 @@ private fun MoreSheet(a: PlayerActivity) {
         Tile(Icons.Filled.ContentCut, "Kes / GIF yap") { ui.sheet = Sheet.CLIP }
         Tile(Icons.Filled.Toc, "Bölümler ve sahneler", ui.chapters.isNotEmpty()) { ui.sheet = Sheet.CHAPTERS }
         Tile(Icons.Filled.EditNote, "Notlar ve yer imleri") { ui.sheet = Sheet.BOOKMARKS }
+        Tile(Icons.Filled.Translate, "Altyazıdan kelime kaydet", ui.sub2.isNotEmpty()) { a.player.pause(); ui.sheet = Sheet.WORDS }
         if (a.folderOf(ui.key) != null) Tile(Icons.Filled.FastForward, "Girişi atla (klasör)", a.introOf(ui.key) != null) { ui.sheet = Sheet.INTRO }
         Tile(Icons.Filled.Loop, when { ui.abA < 0 -> "A-B tekrar"; ui.abB < 0 -> "B noktasını işaretle"; else -> "A-B'yi kapat" }, ui.abA >= 0) { a.abStep() }
         Tile(Icons.Filled.Bedtime, if (ui.sleepLabel.isEmpty()) "Uyku zamanlayıcısı" else "Uyku: ${ui.sleepLabel}", ui.sleepLabel.isNotEmpty()) { ui.sheet = Sheet.SLEEP }
@@ -869,13 +877,16 @@ private fun ChaptersSheet(a: PlayerActivity) {
     }
     SheetTitle("Sahneler")
     if (!a.isLocal || ui.dur <= 0) { Text("Bu videoda bölüm bilgisi yok.", color = Muted); return }
-    Text("Videoda bölüm bilgisi yok; eşit aralıklı sahnelerden birine dokun.", color = Muted, fontSize = 13.sp)
-    val n = 12
-    val times = remember(ui.dur) { (0 until n).map { ui.dur * (it * 2 + 1) / (n * 2) } }
-    val frames = remember { mutableStateListOf<ImageBitmap?>().apply { repeat(n) { add(null) } } }
     val k = a.curKey()
+    var times by remember(ui.dur) { mutableStateOf((0 until 12).map { ui.dur * (it * 2 + 1) / 24 }) }
+    var detected by remember(k) { mutableStateOf(false) }
+    Text(if (detected) "Sahne geçişleri bulundu (renk değişimine göre). Birine dokun." else "Sahne geçişleri aranıyor… şimdilik eşit aralıklı kareler.", color = Muted, fontSize = 13.sp)
+    val frames = remember(times) { mutableStateListOf<ImageBitmap?>().apply { repeat(times.size) { add(null) } } }
     LaunchedEffect(k) {
-        if (k != null) times.forEachIndexed { i, t -> frames[i] = withContext(a.serial) { a.frameAt(k, t, 320, 180)?.asImageBitmap() } }
+        if (k != null && !detected) { val s = Scenes.detect(a, k, ui.dur); if (s.size >= 3) times = s; detected = true }
+    }
+    LaunchedEffect(times) {
+        if (k != null) times.forEachIndexed { i, t -> val b = withContext(a.serial) { a.frameAt(k, t, 320, 180)?.asImageBitmap() }; if (i < frames.size) frames[i] = b }
     }
     LazyVerticalGrid(GridCells.Adaptive(150.dp), Modifier.heightIn(max = 520.dp).padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         itemsIndexed(times) { i, t ->
@@ -1007,6 +1018,14 @@ private fun IntroSheet(a: PlayerActivity) {
     Row(Modifier.padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         Button(onClick = { a.saveIntro(s, e); ui.sheet = null; a.toast("Giriş ${fmtTime(s)}–${fmtTime(e)} bu klasörde atlanacak") }, enabled = e > s, modifier = Modifier.weight(1f)) { Text("Kaydet") }
         if (saved != null) OutlinedButton(onClick = { a.saveIntro(0, 0); ui.sheet = null; a.toast("Giriş atlama kapatıldı") }, modifier = Modifier.weight(1f)) { Text("Kaldır") }
+    }
+    Section("Jenerik — bitişte sonraki bölüme geç")
+    val outro = remember { a.outroOf(ui.key) }
+    Text(if (outro > 0) "Her bölümün son ${fmtTime(outro)}'ı atlanıyor." else "Jeneriğin başladığı anda \"Jenerik: şimdi\" de; bu klasördeki bölümlerde o noktadan sonra sıradaki bölüme geçilir.",
+        color = Muted, fontSize = 13.sp)
+    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        TextButton(onClick = { if (ui.dur > ui.pos) { a.saveOutro(ui.dur - ui.pos); ui.sheet = null; a.toast("Jenerik: son ${fmtTime(ui.dur - ui.pos)} atlanacak") } }) { Text("Jenerik: şimdi") }
+        if (outro > 0) TextButton(onClick = { a.saveOutro(0); ui.sheet = null; a.toast("Jenerik atlama kapatıldı") }) { Text("Kaldır") }
     }
 }
 

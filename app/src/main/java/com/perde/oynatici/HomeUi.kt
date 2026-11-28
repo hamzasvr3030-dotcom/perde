@@ -24,6 +24,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.PlaylistAdd
 import androidx.compose.material.icons.automirrored.filled.PlaylistPlay
@@ -216,6 +217,19 @@ fun HomeScreen(vm: LibVM, go: (Route) -> Unit) {
             } else LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
                 item { StorageCard(vm, go) }
                 item { LowSpaceCard(vm, go) }
+                item {
+                    val sc = remember(vm.videos, vm.ver) { Series.shows(vm.videos).size to Series.films(vm.videos).size }
+                    if (sc.first + sc.second > 0) Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp).clip(RoundedCornerShape(Rad))
+                        .background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(Accent.copy(alpha = 0.25f), Color(0xFFF472B6).copy(alpha = 0.18f))))
+                        .clickable { go(Route.SeriesR) }.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Filled.Tv, null, tint = Accent)
+                        Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                            Text("Diziler ve filmler", fontWeight = FontWeight.Bold)
+                            Text("${sc.first} dizi · ${sc.second} film", color = Muted, fontSize = 13.sp)
+                        }
+                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = Accent)
+                    }
+                }
                 if (recent.isNotEmpty()) {
                     item { SectionHeader("İzlemeye devam et", "Geçmiş") { go(Route.ListenHistR) } }
                     item {

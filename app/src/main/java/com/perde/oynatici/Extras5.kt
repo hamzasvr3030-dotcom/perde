@@ -96,6 +96,9 @@ object ListenLog {
         Thread { load() }.start()
     }
 
+    /** Uygulama arayüzü açılmadan (sağlayıcıdan) okumak için. */
+    fun loadNow(ctx: Context) { if (file == null) file = File(ctx.filesDir, "dinleme.json"); load() }
+
     @Synchronized private fun load() {
         cache.clear()
         try {

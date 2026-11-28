@@ -45,6 +45,8 @@ object ThemeState {
     var styleIdx by mutableIntStateOf(0)
     /** Çalan şarkının kapağından gelen renk (açıksa vurgu rengi olur). */
     var dyn by mutableStateOf<Color?>(null)
+    /** Kasa ekosistem temasından gelen vurgu rengi. */
+    var eco by mutableStateOf<Color?>(null)
     fun load() { accentIdx = Prefs.accent; amoled = Prefs.amoled; styleIdx = Prefs.uiStyle }
     val style: UiStyle get() = UiStyle.ALL.getOrElse(styleIdx) { UiStyle.ALL[0] }
 }
@@ -105,6 +107,8 @@ data class UiStyle(
                 radius = 26, floatNav = true, play = PlayLook(art = 1, bg = 3, btn = 1, seek = 3, center = true, glass = false)),
             UiStyle("Uzay", "Derin siyah, mor-camgöbeği geçiş", true, 0xFF030308, 0xFF0E0E1A, 0xFF181828, 0xFFF2F2FF, 0xFF9C9CC0, 0xFF818CF8,
                 grad = listOf(0xFF151536, 0xFF030308, 0xFF031A24), radius = 22, floatNav = true, play = PlayLook(art = 3, bg = 1, btn = 4, seek = 3, center = true), btn2 = 0xFF22D3EE),
+            UiStyle("Kadraj 3.0", "Gece moru, lavanta-pembe geçiş, Inter yazı", true, 0xFF07060B, 0xFF13111B, 0xFF1E1A2B, 0xFFF4F1FF, 0xFFA9A2C2, 0xFFA78BFA,
+                grad = listOf(0xFF171128, 0xFF07060B, 0xFF1F0D1C), radius = 22, titleWeight = 800, floatNav = true, play = PlayLook(art = 3, bg = 1, btn = 4, seek = 3, center = true), btn2 = 0xFFF472B6),
         )
     }
 }
@@ -124,7 +128,7 @@ val NpFg: Color get() = if (St.play.bg == 3) Ink else Color.White
 /** GlassButton içindeki simge rengi (açık zeminli oynatıcıda koyu) */
 val LocalGlassFg = androidx.compose.runtime.staticCompositionLocalOf { Color.White }
 val Dark: Boolean get() = St.dark
-val Accent: Color get() = ThemeState.dyn ?: ThemeState.ACCENTS.getOrNull(ThemeState.accentIdx)?.let { Color(it.first) } ?: Color(St.accent)
+val Accent: Color get() = ThemeState.dyn ?: ThemeState.ACCENTS.getOrNull(ThemeState.accentIdx)?.let { Color(it.first) } ?: ThemeState.eco ?: Color(St.accent)
 val AccentSoft: Color get() = lerp(Accent, if (Dark) Color.White else Color.Black, 0.45f)
 val AccentDeep: Color get() = if (Dark) lerp(Accent, Color.Black, 0.78f) else lerp(Accent, Color.White, 0.82f)
 private val oled get() = ThemeState.amoled && St.dark
@@ -169,7 +173,17 @@ fun PerdeTheme(content: @Composable () -> Unit) {
             androidx.core.view.WindowCompat.getInsetsController(w, view).apply { isAppearanceLightStatusBars = !dark; isAppearanceLightNavigationBars = !dark }
         }
     }
-    MaterialTheme(colorScheme = scheme, shapes = shapes, content = content)
+    MaterialTheme(colorScheme = scheme, shapes = shapes, typography = interTypo, content = content)
+}
+
+private val interTypo by lazy {
+    val t = androidx.compose.material3.Typography(); val f = K3.Inter
+    androidx.compose.material3.Typography(
+        displayLarge = t.displayLarge.copy(fontFamily = f), displayMedium = t.displayMedium.copy(fontFamily = f), displaySmall = t.displaySmall.copy(fontFamily = f),
+        headlineLarge = t.headlineLarge.copy(fontFamily = f), headlineMedium = t.headlineMedium.copy(fontFamily = f), headlineSmall = t.headlineSmall.copy(fontFamily = f),
+        titleLarge = t.titleLarge.copy(fontFamily = f), titleMedium = t.titleMedium.copy(fontFamily = f), titleSmall = t.titleSmall.copy(fontFamily = f),
+        bodyLarge = t.bodyLarge.copy(fontFamily = f), bodyMedium = t.bodyMedium.copy(fontFamily = f), bodySmall = t.bodySmall.copy(fontFamily = f),
+        labelLarge = t.labelLarge.copy(fontFamily = f), labelMedium = t.labelMedium.copy(fontFamily = f), labelSmall = t.labelSmall.copy(fontFamily = f))
 }
 
 /** Premium cam görünümlü yuvarlak buton (basınca küçülür, titreşim verir). */

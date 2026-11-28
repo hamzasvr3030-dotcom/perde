@@ -103,6 +103,10 @@ sealed interface Route {
     data object StatsR : Route
     data object HiddenFolders : Route
     data class HiddenFolderR(val path: String) : Route
+    data object SeriesR : Route
+    data class ShowR(val name: String) : Route
+    data object YearR : Route
+    data object K3R : Route
 }
 
 /** Uygulama genelinde paylaşılan arayüz durumu. */
@@ -346,6 +350,10 @@ private fun Shell(vm: LibVM) {
                 Route.StatsR -> StatsScreen(vm, back)
                 Route.HiddenFolders -> HiddenFoldersScreen(vm, go, back)
                 is Route.HiddenFolderR -> HiddenFolderScreen(vm, r.path, back)
+                Route.SeriesR -> SeriesScreen(vm, go, back)
+                is Route.ShowR -> ShowScreen(vm, r.name, back)
+                Route.YearR -> YearScreen(vm, back)
+                Route.K3R -> K3Settings(vm, back)
             }
         }
     }

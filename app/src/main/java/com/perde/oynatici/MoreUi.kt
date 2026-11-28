@@ -103,6 +103,11 @@ fun MoreScreen(vm: LibVM, go: (Route) -> Unit) {
                 Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = Accent)
             }
 
+            Group("Kadraj 3.0") {
+                GroupRow(Icons.Filled.Tv, "Diziler ve filmler", "Bölümler S01E03'e göre gruplanır") { go(Route.SeriesR) }
+                GroupRow(Icons.Filled.AutoAwesome, "Yılın Kadrajı", "Bu yılın hikâyesi", tint = Color(0xFFF472B6)) { go(Route.YearR) }
+                GroupRow(Icons.Filled.Hub, "Ekosistem ve kurallar", "Kasa teması, Rota odak müziği, cihaz EQ, indirme kuralları", last = true) { go(Route.K3R) }
+            }
             Group("Araçlar") {
                 GroupRow(Icons.Filled.Lock, "Gizli klasör", "PIN ve parmak iziyle korunur") { go(Route.Private) }
                 GroupRow(Icons.Filled.Delete, "Çöp kutusu", trailing = if (trashN > 0) "$trashN" else null) { go(Route.TrashR) }

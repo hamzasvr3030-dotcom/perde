@@ -36,6 +36,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material.icons.filled.HeartBroken
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.PlaylistAdd
 import androidx.compose.material.icons.automirrored.filled.QueueMusic
@@ -235,7 +237,7 @@ fun MusicScreen(vm: LibVM, go: (Route) -> Unit) {
                         item { Text("Akıllı listeler", color = Accent, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 16.dp, top = 8.dp, bottom = 4.dp)) }
                         items(SmartLists.NAMES.size) { t ->
                             ListItem(headlineContent = { Text(SmartLists.NAMES[t]) }, supportingContent = { Text("Kendiliğinden güncellenir") },
-                                leadingContent = { Icon(listOf(Icons.Filled.Whatshot, Icons.Filled.NewReleases, Icons.Filled.History, Icons.Filled.HearingDisabled)[t], null, tint = Accent) },
+                                leadingContent = { Icon(listOf(Icons.Filled.Whatshot, Icons.Filled.NewReleases, Icons.Filled.History, Icons.Filled.HearingDisabled, Icons.Filled.CalendarMonth, Icons.Filled.HeartBroken, Icons.Filled.Bedtime)[t], null, tint = Accent) },
                                 modifier = Modifier.clickable { go(Route.SmartList(t)) }, colors = ListItemDefaults.colors(containerColor = Color.Transparent))
                         }
                         item { Text("Listelerim", color = Accent, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 16.dp, top = 12.dp, bottom = 4.dp)) }

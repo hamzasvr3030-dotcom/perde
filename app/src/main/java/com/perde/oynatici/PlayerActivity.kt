@@ -82,7 +82,7 @@ import java.io.File
 import java.util.Locale
 import com.google.android.gms.cast.MediaMetadata as CastMeta
 
-enum class Sheet { IMAGE, SUBS, AUDIO, SPEED, MORE, SLEEP, EQ, INFO, CLIP, CHAPTERS, BOOKMARKS, ONLINE, PLAYLIST, DOWNLOAD, META, INTRO }
+enum class Sheet { IMAGE, SUBS, AUDIO, SPEED, MORE, SLEEP, EQ, INFO, CLIP, CHAPTERS, BOOKMARKS, ONLINE, PLAYLIST, DOWNLOAD, META, INTRO, WORDS }
 
 data class Ind(val kind: String, val text: String, val level: Float? = null)
 
@@ -122,6 +122,9 @@ class PlayerUi {
     var audioOff by mutableLongStateOf(0L)
     var hasExtSub by mutableStateOf(false)
     var subStyleVer by mutableIntStateOf(0)
+    var cueText by mutableStateOf("")
+    var sub2 by mutableStateOf<List<Cue2>>(emptyList())
+    var sub2Name by mutableStateOf("")
     var casting by mutableStateOf(false)
     var castDevice by mutableStateOf("")
     var castPlaying by mutableStateOf(false)
@@ -221,11 +224,12 @@ class PlayerActivity : AppCompatActivity() {
             ui.title = mediaItem?.mediaMetadata?.title?.toString() ?: ""
             ui.zoom = 1f; ui.pan = Offset.Zero; ui.error = null; ui.countdown = null; countJob?.cancel()
             Engine.abA = -1; Engine.abB = -1; ui.abA = -1; ui.abB = -1
+            ui.sub2 = emptyList(); ui.sub2Name = ""; outroDone = false
             updateNav(); itemChanged()
             if (reason != Player.MEDIA_ITEM_TRANSITION_REASON_PLAYLIST_CHANGED) onNewItem(reason)
         }
         override fun onTracksChanged(tracks: Tracks) { ui.tracksVer++ }
-        override fun onCues(cueGroup: CueGroup) { subtitleView?.setCues(cueGroup.cues) }
+        override fun onCues(cueGroup: CueGroup) { subtitleView?.setCues(cueGroup.cues); ui.cueText = cueGroup.cues.joinToString("\n") { it.text?.toString() ?: "" }.trim() }
         override fun onPlayerError(error: PlaybackException) {
             val k = curKey()
             if (k != null && Web.isPage(k) && !webRetried) { webRetried = true; loadWeb(k, fallback = true); return }
@@ -296,7 +300,7 @@ class PlayerActivity : AppCompatActivity() {
                     ui.pos = player.currentPosition.coerceAtLeast(0)
                     val d = player.duration
                     ui.dur = if (d == C.TIME_UNSET) 0 else d
-                    introCheck()
+                    introCheck(); outroCheck()
                 } else castSession?.remoteMediaClient?.let { c ->
                     ui.pos = c.approximateStreamPosition; ui.dur = c.streamDuration; ui.castPlaying = c.isPlaying
                 }
@@ -652,6 +656,21 @@ class PlayerActivity : AppCompatActivity() {
         val p = ui.pos
         if (p >= r.second - 1000) { introDone = true; return }
         if (p >= r.first && player.isPlaying) { introDone = true; player.seekTo(r.second); toast("Giriş atlandı") }
+    }
+
+    // ---- jenerik atlama: bitişe bu kadar kala sonraki bölüme geç ----
+    private var outroDone = false
+    fun outroOf(k: String?): Long = folderOf(k)?.let { Prefs.sp.getLong("outro:$it", 0L) } ?: 0L
+    fun saveOutro(msBeforeEnd: Long) {
+        val f = folderOf(curKey()) ?: return
+        Prefs.sp.edit().apply { if (msBeforeEnd > 0) putLong("outro:$f", msBeforeEnd) else remove("outro:$f") }.apply()
+    }
+    private fun outroCheck() {
+        if (outroDone || ui.casting || ui.dur <= 0) return
+        val o = outroOf(curKey()); if (o <= 0) { outroDone = true; return }
+        if (ui.dur - ui.pos in 1..o && player.isPlaying && player.hasNextMediaItem() && !Engine.sleepEnd) {
+            outroDone = true; player.seekToNextMediaItem(); toast("Jenerik atlandı")
+        }
     }
 
     // ---- zamanlı not ----

@@ -9,6 +9,7 @@ import kotlin.reflect.KProperty
 object Prefs {
     lateinit var sp: SharedPreferences
     fun init(c: Context) { sp = c.getSharedPreferences("perde", Context.MODE_PRIVATE) }
+    fun isInit() = ::sp.isInitialized
 
     // Görünüm
     var accent by IntP("accent", -1)
@@ -48,7 +49,9 @@ object Prefs {
     var subScale by FloatP("subScale", 1f)
     var subColor by IntP("subColor", 0)
     var subBg by IntP("subBg", 1)            // 0 yok, 1 yarı saydam, 2 siyah
-    var subEnc by IntP("subEnc", 0)          // 0 otomatik, 1 UTF-8, 2 Windows-1254
+    var subEnc by IntP("subEnc", 0)
+    var subEdge by IntP("subEdge", 0)      // 0 otomatik, 1 dış çizgi, 2 gölge, 3 yok
+    var subLift by IntP("subLift", 0)      // alttan yükseklik (x4 dp)          // 0 otomatik, 1 UTF-8, 2 Windows-1254
     var autoSub by BoolP("autoSub", true)
     var osKey by StrP("osKey", "")
     var osUser by StrP("osUser", "")

@@ -23,6 +23,14 @@
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
 
+    <queries>
+        <package android:name="com.kasa.merkez" />
+        <package android:name="com.nusha.okuyucu" />
+        <package android:name="com.seyir.ekran" />
+        <package android:name="com.iz.gunluk" />
+        <package android:name="com.rota.app" />
+    </queries>
+
     <application
         android:name=".App"
         android:label="@string/app_name"
@@ -224,6 +232,16 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/widget_info" />
         </receiver>
+
+        <provider android:name=".EcoProvider" android:authorities="com.perde.oynatici.eco" android:exported="true" />
+        <receiver android:name=".FocusReceiver" android:exported="true">
+            <intent-filter>
+                <action android:name="com.rota.action.FOCUS_START" />
+                <action android:name="com.rota.action.FOCUS_END" />
+            </intent-filter>
+        </receiver>
+        <activity android:name="kasa.sdk.HealthActivity" android:exported="true" android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+        <provider android:name="kasa.sdk.KasaBridge" android:authorities="${applicationId}.kasa" android:exported="true" />
 
         <provider
             android:name="androidx.core.content.FileProvider"

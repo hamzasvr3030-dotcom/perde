@@ -128,6 +128,7 @@ object Stats {
             .putLong(day, Prefs.sp.getLong(day, 0) + pendMs)
             .putLong(kind, Prefs.sp.getLong(kind, 0) + pendMs)
             .putLong("sv:$k", Prefs.sp.getLong("sv:$k", 0) + pendMs)
+            .also { e -> if (kind.startsWith("stv:") && K3.isLesson(k)) e.putLong("stl:$d", Prefs.sp.getLong("stl:$d", 0) + pendMs) }
             .apply()
         pendMs = 0
     }
@@ -163,12 +164,20 @@ object Stats {
 
 /** Kendiliğinden oluşan müzik listeleri. */
 object SmartLists {
-    val NAMES = listOf("En çok dinlenenler", "Son eklenenler", "Son dinlenenler", "Hiç dinlenmeyenler")
+    val NAMES = listOf("En çok dinlenenler", "Son eklenenler", "Son dinlenenler", "Hiç dinlenmeyenler", "Bu ayın favorileri", "Unutulan favoriler", "Gece şarkıları")
     fun songs(type: Int, all: List<Song>): List<Song> = when (type) {
         0 -> all.filter { Stats.plays(it.key) > 0 }.sortedByDescending { Stats.plays(it.key) }.take(100)
         1 -> all.sortedByDescending { it.dateAdded }.take(100)
         2 -> all.filter { Prefs.playedAt(it.key) > 0 }.sortedByDescending { Prefs.playedAt(it.key) }.take(100)
-        else -> all.filter { Stats.plays(it.key) == 0 && Prefs.playedAt(it.key) == 0L }
+        3 -> all.filter { Stats.plays(it.key) == 0 && Prefs.playedAt(it.key) == 0L }
+        4 -> { val from = System.currentTimeMillis() - 30 * 86_400_000L
+            val c = ListenLog.all().filter { !it.video && it.at >= from }.groupingBy { it.key }.eachCount()
+            all.filter { (c[it.key] ?: 0) > 0 }.sortedByDescending { c[it.key] }.take(100) }
+        5 -> { val f = Favs.all(); val old = System.currentTimeMillis() - 30 * 86_400_000L
+            all.filter { it.key in f && Prefs.playedAt(it.key) < old } }
+        else -> { val cal = java.util.Calendar.getInstance()
+            val c = ListenLog.all().filter { cal.timeInMillis = it.at; val h = cal.get(java.util.Calendar.HOUR_OF_DAY); !it.video && (h >= 22 || h < 4) }.groupingBy { it.key }.eachCount()
+            all.filter { (c[it.key] ?: 0) > 0 }.sortedByDescending { c[it.key] }.take(100) }
     }
 }
 

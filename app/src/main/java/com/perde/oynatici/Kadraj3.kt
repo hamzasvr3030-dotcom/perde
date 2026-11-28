@@ -202,16 +202,17 @@ class FocusReceiver : BroadcastReceiver() {
         if (!K3.focusAuto) return
         when (i.action) {
             "com.rota.action.FOCUS_START" -> {
-                val pl = Playlists.all().firstOrNull { it.id == K3.focusList } ?: return
+                val pl = Playlists.all().firstOrNull { it.id == K3.focusList }
                 val pending = goAsync()
                 Thread {
                     try {
                         if (Music.cache.isEmpty()) Music.load(c)
-                        val songs = pl.items.mapNotNull { Music.byKey(it) }
+                        val songs = pl?.items?.mapNotNull { Music.byKey(it) }?.takeIf { it.isNotEmpty() } ?: Music.cache
+                        val name = if (pl != null && songs !== Music.cache) "\"${pl.name}\" listesi" else "Tüm müzikler"
                         val min = i.getIntExtra("minutes", 0)
-                        Handler(Looper.getMainLooper()).post {
+                        if (songs.isNotEmpty()) Handler(Looper.getMainLooper()).post {
                             runCatching { Engine.playSongs(c, songs, 0, shuffle = true); focusPlaying = true }
-                            notify(c, "Odak başladı" + (if (min > 0) " · $min dk" else ""), "\"${pl.name}\" listesi çalıyor")
+                            notify(c, "Odak başladı" + (if (min > 0) " · $min dk" else ""), "$name karışık çalıyor")
                         }
                     } finally { pending.finish() }
                 }.start()
@@ -682,7 +683,7 @@ fun K3Settings(vm: LibVM, back: () -> Unit) {
                 val lists = remember { Playlists.music() }
                 Text("Odak listesi", color = Muted, fontSize = 13.sp, modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp))
                 FlowRow(Modifier.padding(horizontal = 14.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (lists.isEmpty()) Text("Önce Müzik › Listeler'den bir liste oluştur.", color = Muted, fontSize = 13.sp)
+                    FilterChip(lists.none { it.id == K3.focusList }, { K3.focusList = 0L; ver++ }, label = { Text("Tüm müzikler") })
                     lists.forEach { p -> FilterChip(K3.focusList == p.id, { K3.focusList = p.id; ver++ }, label = { Text("${p.name} (${p.items.size})") }) }
                 }
             }

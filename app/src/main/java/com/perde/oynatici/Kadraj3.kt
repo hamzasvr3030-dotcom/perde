@@ -211,7 +211,7 @@ class FocusReceiver : BroadcastReceiver() {
                         val name = if (pl != null && songs !== Music.cache) "\"${pl.name}\" listesi" else "Tüm müzikler"
                         val min = i.getIntExtra("minutes", 0)
                         if (songs.isNotEmpty()) Handler(Looper.getMainLooper()).post {
-                            runCatching { Engine.playSongs(c, songs, 0, shuffle = true); focusPlaying = true }
+                            runCatching { Engine.playSongs(c, songs, songs.indices.random(), shuffle = true); focusPlaying = true }
                             notify(c, "Odak başladı" + (if (min > 0) " · $min dk" else ""), "$name karışık çalıyor")
                         }
                     } finally { pending.finish() }

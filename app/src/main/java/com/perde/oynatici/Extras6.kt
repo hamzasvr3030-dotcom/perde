@@ -199,9 +199,12 @@ fun ActionPill(content: @Composable RowScope.() -> Unit) {
 }
 
 @Composable
-fun BigHeader(title: String, actions: @Composable RowScope.() -> Unit = {}) {
+fun BigHeader(title: String, kicker: String? = null, actions: @Composable RowScope.() -> Unit = {}) {
     Row(Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.statusBars).padding(start = 18.dp, top = 10.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(title, fontSize = (ThemeState.style.titleSize.takeIf { it > 0 } ?: 34).sp, fontWeight = FontWeight(ThemeState.style.titleWeight), letterSpacing = (-0.5).sp, modifier = Modifier.weight(1f), maxLines = 1)
+        androidx.compose.foundation.layout.Column(Modifier.weight(1f)) {
+            if (kicker != null) Text(kicker, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Accent, maxLines = 1)
+            Text(title, fontSize = (ThemeState.style.titleSize.takeIf { it > 0 } ?: 34).sp, fontWeight = FontWeight(ThemeState.style.titleWeight), letterSpacing = (-0.5).sp, maxLines = 1)
+        }
         ActionPill(actions)
     }
 }

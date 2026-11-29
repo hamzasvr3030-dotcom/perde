@@ -200,7 +200,7 @@ fun HomeScreen(vm: LibVM, go: (Route) -> Unit) {
     var videoSel by remember { mutableStateOf<Video?>(null) }
     var metaFor by remember { mutableStateOf<Video?>(null) }
     Scaffold(containerColor = Bg, contentWindowInsets = WindowInsets(0, 0, 0, 0), topBar = {
-        BigHeader("Videolar") {
+        BigHeader("Videolar", kasa.sdk.rememberUserName()?.let { "Merhaba, $it" }) {
             IconButton(onClick = { go(Route.Search) }) { Icon(Icons.Filled.Search, "Ara") }
             SortButton { ver++ }
         }

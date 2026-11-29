@@ -29,6 +29,15 @@
         <package android:name="com.seyir.ekran" />
         <package android:name="com.iz.gunluk" />
         <package android:name="com.rota.app" />
+        <!-- Varsayılan oynatıcıyı doğru görmek için (Android 11+ paket görünürlüğü) -->
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="content" android:mimeType="video/*" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="content" android:mimeType="audio/*" />
+        </intent>
     </queries>
 
     <application

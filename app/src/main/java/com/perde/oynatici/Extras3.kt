@@ -83,7 +83,8 @@ private val QUICK_SITES = listOf(
     Triple("Dailymotion", "https://www.dailymotion.com", Color(0xFF00AAFF)), Triple("Reddit", "https://www.reddit.com", Color(0xFFFF4500)),
     Triple("SoundCloud", "https://m.soundcloud.com", Color(0xFFFF7700)), Triple("Google", "https://www.google.com", Color(0xFF4285F4))
 )
-private val MEDIA_RX = Regex("\\.(mp4|m4v|webm|mkv|mov|m3u8|mpd|mp3|m4a|aac|ogg|opus)(\\?|$)", RegexOption.IGNORE_CASE)
+private val MEDIA_RX = Regex("\\.(mp4|m4v|webm|mkv|mov|m3u8|mpd|mp3|m4a|aac|ogg|opus)([?&#/]|$)|[?&](mime|type|format)=(video|audio|hls|m3u8)|/(hls|manifest|playlist)\\.(m3u8|mpd)", RegexOption.IGNORE_CASE)
+private val SEGMENT_RX = Regex("\\.(ts|m4s)([?#]|$)|/(seg|segment|chunk|frag)[-_]?\\d|[?&]range=|doubleclick|/ads?/", RegexOption.IGNORE_CASE)
 
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
@@ -159,10 +160,24 @@ private fun BrowserScreen(a: BrowserActivity, start: String?) {
                         }
                         override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) { page = url; address = url; found.clear() }
                         override fun doUpdateVisitedHistory(view: WebView, url: String, isReload: Boolean) { page = url; address = url }
+                        override fun onPageFinished(view: WebView, url: String) {
+                            // sayfada video varsa kaliteler/boyutlar arka planda hazırlansın
+                            if (!Web.isPage(url) || "google." in url) return
+                            view.evaluateJavascript("!!document.querySelector('video,audio,iframe[src*=player],iframe[src*=embed]')") { r ->
+                                if (r == "true") Prefetch.page(a, url)
+                            }
+                        }
                         override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
                             val u = request.url.toString()
-                            if (MEDIA_RX.containsMatchIn(u.substringBefore('#')) && "googlevideo" !in u && "blob:" !in u)
-                                view.post { if (u !in found && found.size < 40) found.add(0, u) }
+                            if (MEDIA_RX.containsMatchIn(u.substringBefore('#')) && !SEGMENT_RX.containsMatchIn(u) && "googlevideo" !in u && "blob:" !in u)
+                                view.post {
+                                    if (u !in found && found.size < 40) {
+                                        found.add(0, u)
+                                        // boyutu şimdiden hesapla: İndir'e basınca hazır olsun
+                                        Prefetch.file(u, page, view.settings.userAgentString)
+                                        if (Web.isPage(page) && "google." !in page) Prefetch.page(a, page)
+                                    }
+                                }
                             return null
                         }
                     }

@@ -31,6 +31,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
@@ -65,6 +66,7 @@ object MediaProbe {
 document.querySelectorAll('video,audio,source,track').forEach(function(e){add(e.currentSrc);add(e.src);add(e.getAttribute('data-src'));});
 document.querySelectorAll('meta[property="og:video"],meta[property="og:video:url"],meta[property="og:video:secure_url"],meta[property="og:audio"],meta[name="twitter:player:stream"]').forEach(function(m){add(m.content);});
 document.querySelectorAll('a[href]').forEach(function(a){if(/\.(mp4|webm|m4v|mov|mkv|mp3|m4a|aac|ogg|opus|m3u8)(\?|#|$)/i.test(a.href))add(a.href);});
+try{performance.getEntriesByType('resource').forEach(function(e){var n=e.name;if(/\.(m3u8|mpd|mp4|webm|m4v|mov|mp3|m4a)([?&#\/]|$)|[?&](mime|type|format)=(video|audio|hls|m3u8)|\/(hls|manifest|playlist)\.(m3u8|mpd)/i.test(n)&&!/\.(ts|m4s)([?#]|$)|googlevideo|doubleclick|\/ads?\//i.test(n))add(n);});}catch(x){}
 return JSON.stringify(s.slice(0,60));})()"""
 
     private val AUDIO = Regex("\\.(mp3|m4a|aac|ogg|opus|wav|flac)(\\?|#|$)", RegexOption.IGNORE_CASE)
@@ -83,7 +85,7 @@ return JSON.stringify(s.slice(0,60));})()"""
 
     private fun open(url: String, referer: String, ua: String, method: String = "GET", range: Boolean = false): HttpURLConnection {
         val c = URL(url).openConnection() as HttpURLConnection
-        c.requestMethod = method; c.connectTimeout = 10000; c.readTimeout = 15000; c.instanceFollowRedirects = true
+        c.requestMethod = method; c.connectTimeout = 4000; c.readTimeout = 6000; c.instanceFollowRedirects = true
         c.setRequestProperty("User-Agent", ua); if (referer.isNotEmpty()) c.setRequestProperty("Referer", referer)
         CookieManager.getInstance().getCookie(url)?.let { c.setRequestProperty("Cookie", it) }
         if (range) c.setRequestProperty("Range", "bytes=0-0")
@@ -139,6 +141,21 @@ return JSON.stringify(s.slice(0,60));})()"""
 
     private fun dur(s: Double): String { val t = s.toLong(); return if (t >= 3600) "%d:%02d:%02d".format(t / 3600, t / 60 % 60, t % 60) else "%d:%02d".format(t / 60, t % 60) }
 
+    /** Tek adres: doğrudan dosya → boyut, HLS → her kalite. (IO iş parçacığında çağrılır) */
+    fun probe(u: String, referer: String, ua: String): List<Found> = runCatching {
+        val clean = u.substringBefore('#')
+        if (".m3u8" in clean.lowercase() || "hls" in clean.lowercase() && "m3u8" in clean.lowercase()) hls(u, referer, ua)
+        else {
+            val audio = AUDIO.containsMatchIn(clean)
+            val name = Uri.parse(u).lastPathSegment ?: "dosya"
+            val h = Regex("(\\d{3,4})p").find(u)?.groupValues?.get(1)?.toIntOrNull() ?: 0
+            listOf(Found(u, audio, false, (if (h > 0) "${h}p · " else "") + name.take(40), sizeOf(u, referer, ua), h))
+        }
+    }.getOrDefault(emptyList())
+
+    fun rank(l: List<Found>) = l.filter { it.hls || it.size == 0L || it.size > 50_000 }.distinctBy { it.url }
+        .sortedWith(compareByDescending<Found> { it.height }.thenByDescending { it.size })
+
     suspend fun analyze(urls: List<String>, referer: String, ua: String): List<Found> = withContext(Dispatchers.IO) {
         coroutineScope {
             urls.distinct().take(30).map { u ->
@@ -186,8 +203,34 @@ object DlRefs {
 /** Sayfanın videosu için yt-dlp'nin bulduğu kaliteler ve tahmini boyutları. */
 data class Quality(val height: Int, val size: Long, val audio: Boolean = false)
 
+/** Boyutlar İndir'e basılmadan, sayfa yüklenirken / video yakalanırken arka planda hesaplanır. */
+object Prefetch {
+    private val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + Dispatchers.IO)
+    private val files = java.util.concurrent.ConcurrentHashMap<String, kotlinx.coroutines.Deferred<List<Found>>>()
+    private val pages = java.util.concurrent.ConcurrentHashMap<String, Pair<Long, kotlinx.coroutines.Deferred<Pair<String, List<Quality>>?>>>()
+
+    fun file(url: String, referer: String, ua: String) = files.getOrPut(url) { scope.async { MediaProbe.probe(url, referer, ua) } }.also {
+        if (files.size > 300) files.keys.take(100).forEach { k -> files.remove(k) }
+    }
+
+    fun page(ctx: Context, page: String): kotlinx.coroutines.Deferred<Pair<String, List<Quality>>?> {
+        val now = System.currentTimeMillis()
+        pages[page]?.let { (t, d) ->
+            val failed = d.isCompleted && runCatching { d.getCompleted() }.getOrNull() == null
+            if (now - t < 15 * 60_000L && !failed) return d
+        }
+        val app = ctx.applicationContext
+        Cookies.save(app, page)
+        val d = scope.async { PageQualities.compute(app, page) }
+        pages[page] = now to d
+        return d
+    }
+}
+
 object PageQualities {
-    suspend fun of(ctx: Context, page: String): Pair<String, List<Quality>>? = withContext(Dispatchers.IO) {
+    suspend fun of(ctx: Context, page: String): Pair<String, List<Quality>>? = Prefetch.page(ctx, page).await()
+
+    suspend fun compute(ctx: Context, page: String): Pair<String, List<Quality>>? = withContext(Dispatchers.IO) {
         val a = runCatching { Web.analyze(ctx, page) }.getOrNull() as? Web.Analysis.Single ?: return@withContext null
         val info = runCatching { org.json.JSONObject(Web.infoFile(ctx, page).readText()) }.getOrNull()
         val dur = info?.optDouble("duration", 0.0) ?: a.s.durationSec.toDouble()
@@ -218,14 +261,26 @@ fun MediaPickSheet(a: BrowserActivity, page: String, title: String, captured: Li
     var quals by remember { mutableStateOf<List<Quality>?>(null) }
     var qTitle by remember { mutableStateOf(title) }
     val pageOk = Web.isPage(page) && "google." !in page
+    var left by remember { mutableIntStateOf(0) }
     LaunchedEffect(Unit) {
         val web = a.web
+        val ua = web?.settings?.userAgentString ?: BrowserUa.mobile(a)
         val dom = web?.let { MediaProbe.collect(it) } ?: emptyList()
-        files = MediaProbe.analyze(captured + dom, page, web?.settings?.userAgentString ?: "")
+        val urls = (captured + dom).distinct().take(30)
+        if (urls.isEmpty()) { files = emptyList(); return@LaunchedEffect }
+        val acc = ArrayList<Found>()
+        val jobs = urls.map { Prefetch.file(it, page, ua) }
+        jobs.filter { it.isCompleted }.forEach { acc += it.getCompleted() }       // önceden hesaplananlar: anında
+        files = MediaProbe.rank(acc)
+        val rest = jobs.filter { !it.isCompleted }
+        left = rest.size
+        kotlinx.coroutines.coroutineScope {
+            rest.forEach { d -> launch { acc += d.await(); left--; files = MediaProbe.rank(acc) } }
+        }
+        files = MediaProbe.rank(acc)
     }
     LaunchedEffect(Unit) {
         if (!pageOk) { quals = emptyList(); return@LaunchedEffect }
-        Cookies.save(a, page)
         val r = PageQualities.of(a, page)
         if (r != null) qTitle = r.first.ifBlank { title }
         quals = r?.second ?: emptyList()
@@ -281,10 +336,11 @@ fun MediaPickSheet(a: BrowserActivity, page: String, title: String, captured: Li
             val f = files
             Text("Sayfada bulunan dosyalar", color = Accent, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 18.dp, bottom = 2.dp))
             when {
-                f == null -> Row(Modifier.padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                f == null || (f.isEmpty() && left > 0) -> Row(Modifier.padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                     CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp, color = Accent)
                     Text("Sayfadaki videolar aranıyor…", color = Muted, modifier = Modifier.padding(start = 12.dp))
                 }
+                f.isEmpty() && quals?.isNotEmpty() == true -> Text("Video yukarıda: \"Bu sayfanın videosu\" bölümünden kaliteyi seç.", color = Muted, fontSize = 13.sp, modifier = Modifier.padding(vertical = 6.dp))
                 f.isEmpty() -> Text("Sayfada doğrudan video dosyası bulunamadı. Videoyu bir kez oynatıp tekrar İndir'e bas.", color = Muted, fontSize = 13.sp, modifier = Modifier.padding(vertical = 6.dp))
                 else -> f.forEach { x ->
                     Row1(if (x.audio) Icons.Filled.MusicNote else Icons.Filled.Movie, x.label, x.size, { startFile(x) }) {

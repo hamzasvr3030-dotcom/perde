@@ -46,6 +46,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -67,10 +68,22 @@ class BrowserActivity : ComponentActivity() {
     var web: WebView? = null
     /** Reklam/yeni pencere sekmesi açıksa kapatır (true döner); ana sayfa olduğu gibi kalır. */
     var closeTab: (() -> Boolean)? = null
+    /** Reklam sayfasındaysak geri: doğrudan son video sayfasına (reklamın geçmiş oyunlarını atlar). */
+    var backToVideo: (() -> Boolean)? = null
+    /** Uygulama arkada kapatılıp geri gelince sekmenin geçmişi ve sayfası buradan geri yüklenir. */
+    var savedWeb: Bundle? = null
+    override fun onSaveInstanceState(out: Bundle) {
+        super.onSaveInstanceState(out)
+        web?.let { w -> Bundle().also { b -> w.saveState(b); out.putBundle("web", b) } }
+    }
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         CookieManager.getInstance().setAcceptCookie(true)
-        onBackPressedDispatcher.addCallback(this) { if (closeTab?.invoke() == true) return@addCallback; if (web?.canGoBack() == true) web?.goBack() else finish() }
+        savedWeb = savedInstanceState?.getBundle("web")
+        onBackPressedDispatcher.addCallback(this) {
+            if (closeTab?.invoke() == true) return@addCallback
+            if (backToVideo?.invoke() == true) return@addCallback
+            if (web?.canGoBack() == true) web?.goBack() else finish() }
         setContent { PerdeTheme { androidx.compose.material3.Surface(color = Bg, contentColor = androidx.compose.material3.MaterialTheme.colorScheme.onBackground) { BrowserScreen(this, intent.getStringExtra("url")) } } }
     }
     override fun onPause() { super.onPause(); web?.onPause(); Cookies.save(this) }
@@ -92,7 +105,21 @@ private val SEGMENT_RX = Regex("\\.(ts|m4s)([?#]|$)|/(seg|segment|chunk|frag)[-_
 @Composable
 private fun BrowserScreen(a: BrowserActivity, start: String?) {
     var address by remember { mutableStateOf(start ?: "") }
-    var page by remember { mutableStateOf(start ?: "") }
+    var page by rememberSaveable { mutableStateOf(start ?: "") }
+    var videoPage by rememberSaveable { mutableStateOf("") }
+    DisposableEffect(Unit) {
+        a.backToVideo = {
+            val w = a.web; val cur = w?.url.orEmpty()
+            if (w == null || videoPage.isEmpty() || cur == videoPage || !Tabs.foreign(videoPage, cur)) false
+            else {
+                val h = w.copyBackForwardList()
+                val i = (h.currentIndex - 1 downTo 0).firstOrNull { h.getItemAtIndex(it).url == videoPage }
+                if (i != null) w.goBackOrForward(i - h.currentIndex) else w.loadUrl(videoPage)
+                true
+            }
+        }
+        onDispose { a.backToVideo = null }
+    }
     var tab by remember { mutableStateOf<WebView?>(null) }
     DisposableEffect(Unit) {
         a.closeTab = { tab?.let { t -> tab = null; t.stopLoading(); t.destroy(); true } ?: false }
@@ -181,7 +208,7 @@ private fun BrowserScreen(a: BrowserActivity, start: String?) {
                             // sayfada video varsa kaliteler/boyutlar arka planda hazırlansın
                             if (!Web.isPage(url) || "google." in url) return
                             view.evaluateJavascript("!!document.querySelector('video,audio,iframe[src*=player],iframe[src*=embed]')") { r ->
-                                if (r == "true") Prefetch.page(a, url)
+                                if (r == "true") { videoPage = url; Prefetch.page(a, url) }
                             }
                         }
                         override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
@@ -215,7 +242,9 @@ private fun BrowserScreen(a: BrowserActivity, start: String?) {
                         override fun onProgressChanged(view: WebView, p: Int) { progress = p }
                         override fun onReceivedTitle(view: WebView, t: String?) { title = t ?: "" }
                     }
-                    if (page.isNotEmpty()) loadUrl(page)
+                    val saved = a.savedWeb; a.savedWeb = null
+                    if (saved != null && restoreState(saved) != null) Unit
+                    else if (page.isNotEmpty()) loadUrl(page)
                 }
             }, modifier = Modifier.fillMaxSize())
             if (page.isEmpty()) BrowserHome { go(it) }

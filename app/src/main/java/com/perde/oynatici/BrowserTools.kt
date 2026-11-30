@@ -171,73 +171,125 @@ private fun sizeTxt(b: Long): String = when {
     else -> "%d KB".format(b / 1024)
 }
 
-/** İndir düğmesinin açtığı pencere: videoları bulur, boyutlarını hesaplar, seçtiklerini indirir. */
+/** Tarayıcıdan gelen indirmelerin sayfa adresi (Referer): site çerez/Referer istemeden 403 vermesin. */
+object DlRefs {
+    private const val KEY = "dlRefs"
+    fun put(url: String, page: String) = runCatching {
+        val o = org.json.JSONObject(Prefs.sp.getString(KEY, "{}") ?: "{}")
+        o.put(url, page)
+        while (o.length() > 200) o.remove(o.keys().next())
+        Prefs.sp.edit().putString(KEY, o.toString()).apply()
+    }
+    fun get(url: String): String? = runCatching { org.json.JSONObject(Prefs.sp.getString(KEY, "{}") ?: "{}").optString(url).ifEmpty { null } }.getOrNull()
+}
+
+/** Sayfanın videosu için yt-dlp'nin bulduğu kaliteler ve tahmini boyutları. */
+data class Quality(val height: Int, val size: Long, val audio: Boolean = false)
+
+object PageQualities {
+    suspend fun of(ctx: Context, page: String): Pair<String, List<Quality>>? = withContext(Dispatchers.IO) {
+        val a = runCatching { Web.analyze(ctx, page) }.getOrNull() as? Web.Analysis.Single ?: return@withContext null
+        val info = runCatching { org.json.JSONObject(Web.infoFile(ctx, page).readText()) }.getOrNull()
+        val dur = info?.optDouble("duration", 0.0) ?: a.s.durationSec.toDouble()
+        val fs = info?.optJSONArray("formats")?.let { arr -> (0 until arr.length()).map { arr.getJSONObject(it) } } ?: emptyList()
+        fun size(f: org.json.JSONObject): Long {
+            val s = f.optLong("filesize", 0).takeIf { it > 0 } ?: f.optLong("filesize_approx", 0)
+            if (s > 0) return s
+            val tbr = f.optDouble("tbr", 0.0); return if (tbr > 0 && dur > 0) (tbr * 1000 / 8 * dur).toLong() else 0
+        }
+        val audioOnly = fs.filter { it.optString("vcodec") == "none" && it.optString("acodec", "none") != "none" }
+        val bestAudio = audioOnly.maxOfOrNull { size(it) } ?: 0L
+        val byH = fs.filter { it.optString("vcodec", "none") != "none" && it.optInt("height") > 0 }.groupBy { it.optInt("height") }
+        val qs = byH.map { (h, l) ->
+            val merged = l.firstOrNull { it.optString("acodec", "none") != "none" }
+            val v = l.maxOfOrNull { size(it) } ?: 0L
+            Quality(h, if (merged != null && l.all { it.optString("acodec", "none") != "none" }) v else if (v > 0) v + bestAudio else 0)
+        }.filter { it.height >= 144 }.sortedByDescending { it.height }
+            .let { l -> l.filter { it.height in setOf(2160, 1440, 1080, 720, 480, 360, 240, 144) }.ifEmpty { l } }
+        val list = (if (qs.isEmpty()) listOf(Quality(a.s.height.takeIf { it > 0 } ?: 720, 0)) else qs) + Quality(0, bestAudio, audio = true)
+        a.s.title to list
+    }
+}
+
+/** İndir düğmesinin açtığı pencere: sitenin içinde kaliteyi seç, dokununca indirme hemen başlar. */
 @Composable
 fun MediaPickSheet(a: BrowserActivity, page: String, title: String, captured: List<String>, onInspect: () -> Unit, onDismiss: () -> Unit) {
-    var items by remember { mutableStateOf<List<Found>?>(null) }
-    val picked = remember { mutableStateListOf<String>() }
+    var files by remember { mutableStateOf<List<Found>?>(null) }
+    var quals by remember { mutableStateOf<List<Quality>?>(null) }
+    var qTitle by remember { mutableStateOf(title) }
+    val pageOk = Web.isPage(page) && "google." !in page
     LaunchedEffect(Unit) {
         val web = a.web
         val dom = web?.let { MediaProbe.collect(it) } ?: emptyList()
-        val ua = web?.settings?.userAgentString ?: ""
-        val res = MediaProbe.analyze(captured + dom, page, ua)
-        items = res
-        res.firstOrNull { !it.audio }?.let { picked.add(it.url) }
+        files = MediaProbe.analyze(captured + dom, page, web?.settings?.userAgentString ?: "")
+    }
+    LaunchedEffect(Unit) {
+        if (!pageOk) { quals = emptyList(); return@LaunchedEffect }
+        Cookies.save(a, page)
+        val r = PageQualities.of(a, page)
+        if (r != null) qTitle = r.first.ifBlank { title }
+        quals = r?.second ?: emptyList()
+    }
+    fun startPage(q: Quality) {
+        Dl.addSingles(a, listOf(Triple(page, qTitle.ifEmpty { title }, null)),
+            if (q.audio) DlOpts.defaults(true) else DlOpts.defaults(false).copy(height = q.height))
+        toast(a, "İndirme başladı · " + if (q.audio) "yalnızca ses" else "${q.height}p"); onDismiss()
+    }
+    fun startFile(f: Found) {
+        val ua = a.web?.settings?.userAgentString ?: BrowserUa.mobile(a)
+        Uri.parse(f.url).host?.let { h -> Web.headers[h] = mapOf("Referer" to page, "User-Agent" to ua) }
+        DlRefs.put(f.url, page); Cookies.save(a)
+        Dl.addSingles(a, listOf(Triple(f.url, title.ifEmpty { f.label }, null)), DlOpts.defaults(f.audio))
+        toast(a, "İndirme başladı · ${f.label.substringBefore(" · ")}"); onDismiss()
     }
     ModalBottomSheet(onDismissRequest = onDismiss, containerColor = Surf) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 28.dp)) {
-            Text("İndirilecekleri seç", fontSize = 21.sp, fontWeight = FontWeight.Bold)
-            Text(title.ifEmpty { page }, color = Muted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            if (Web.isPage(page) && "google." !in page) {
-                Row(Modifier.fillMaxWidth().padding(top = 12.dp).clip(RoundedCornerShape(16.dp)).background(Surf2).clickable { onInspect() }.padding(14.dp),
-                    verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Filled.TravelExplore, null, tint = Accent)
-                    Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
-                        Text("Sitenin tüm kalitelerini incele", fontWeight = FontWeight.SemiBold)
-                        Text("YouTube, Instagram, TikTok vb. için kalite ve boyut listesi", color = Muted, fontSize = 12.sp)
-                    }
-                    Icon(Icons.Filled.ChevronRight, null, tint = Muted)
+            Text("Ne indirilsin?", fontSize = 21.sp, fontWeight = FontWeight.Bold)
+            Text("Birine dokun, indirme hemen başlar", color = Muted, fontSize = 12.sp)
+
+            @Composable
+            fun Row1(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, size: Long, onClick: () -> Unit, onPlay: (() -> Unit)? = null) {
+                Row(Modifier.fillMaxWidth().padding(top = 6.dp).clip(RoundedCornerShape(14.dp)).background(Surf2).clickable(onClick = onClick)
+                    .padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(icon, null, tint = Accent, modifier = Modifier.size(22.dp))
+                    Text(label, Modifier.weight(1f).padding(horizontal = 12.dp), fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(sizeTxt(size), color = if (size > 0) Accent else Muted, fontSize = 13.sp)
+                    if (onPlay != null) IconButton(onClick = onPlay, modifier = Modifier.size(36.dp)) { Icon(Icons.Filled.PlayArrow, "Oynat", tint = Muted) }
+                    else Icon(Icons.Filled.Download, null, tint = Muted, modifier = Modifier.padding(start = 8.dp).size(20.dp))
                 }
             }
-            val list = items
-            when {
-                list == null -> Row(Modifier.padding(vertical = 24.dp), verticalAlignment = Alignment.CenterVertically) {
-                    CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp, color = Accent)
-                    Text("Sayfadaki videolar aranıyor, boyutlar hesaplanıyor…", color = Muted, modifier = Modifier.padding(start = 12.dp))
-                }
-                list.isEmpty() -> Text("Bu sayfada indirilebilir video bulunamadı. Videoyu bir kez oynatıp tekrar dene ya da yukarıdan siteyi incele.",
-                    color = Muted, modifier = Modifier.padding(vertical = 16.dp))
-                else -> {
-                    Text("Bulunanlar (${list.size})", color = Accent, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 16.dp, bottom = 6.dp))
-                    list.forEach { f ->
-                        val on = f.url in picked
-                        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(if (on) Accent.copy(alpha = 0.12f) else Color.Transparent)
-                            .clickable { if (on) picked.remove(f.url) else picked.add(f.url) }.padding(vertical = 6.dp, horizontal = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically) {
-                            Checkbox(on, { if (on) picked.remove(f.url) else picked.add(f.url) }, colors = CheckboxDefaults.colors(checkedColor = Accent))
-                            Icon(if (f.audio) Icons.Filled.MusicNote else Icons.Filled.Movie, null, tint = Muted, modifier = Modifier.size(20.dp))
-                            Column(Modifier.weight(1f).padding(horizontal = 10.dp)) {
-                                Text(f.label, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                Text(sizeTxt(f.size), color = if (f.size > 0) Accent else Muted, fontSize = 12.sp)
-                            }
-                            IconButton(onClick = {
-                                Uri.parse(f.url).host?.let { h -> Web.headers[h] = mapOf("Referer" to page, "User-Agent" to (a.web?.settings?.userAgentString ?: "")) }
-                                PlayerActivity.openKeys(a, listOf(f.url), listOf(title.ifEmpty { f.label }), 0)
-                            }) { Icon(Icons.Filled.PlayArrow, "Oynat", tint = Accent) }
+
+            if (pageOk) {
+                Text("Bu sayfanın videosu", color = Accent, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 16.dp, bottom = 2.dp))
+                val q = quals
+                when {
+                    q == null -> Row(Modifier.padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                        CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp, color = Accent)
+                        Text("Kaliteler ve boyutlar hesaplanıyor…", color = Muted, modifier = Modifier.padding(start = 12.dp))
+                    }
+                    q.isEmpty() -> Text("Bu sayfa için kalite listesi alınamadı; aşağıda sayfada bulunan dosyalar var.", color = Muted, fontSize = 13.sp, modifier = Modifier.padding(vertical = 6.dp))
+                    else -> {
+                        Text(qTitle, color = Muted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        q.forEach { x ->
+                            Row1(if (x.audio) Icons.Filled.MusicNote else Icons.Filled.Movie,
+                                if (x.audio) "Yalnızca ses (${DlPrefs.audioFmt.uppercase()})" else if (x.height >= 2160) "4K · 2160p" else "${x.height}p", x.size, { startPage(x) })
                         }
                     }
-                    val sel = list.filter { it.url in picked }
-                    val total = sel.sumOf { it.size }
-                    Button(onClick = {
-                        sel.forEach { f -> Uri.parse(f.url).host?.let { h -> Web.headers[h] = mapOf("Referer" to page, "User-Agent" to (a.web?.settings?.userAgentString ?: "")) } }
-                        Cookies.save(a)
-                        Dl.addSingles(a, sel.mapIndexed { i, f -> Triple(f.url, title.ifEmpty { f.label } + if (sel.size > 1) " (${i + 1})" else "", null) },
-                            DlOpts.defaults(sel.all { it.audio }))
-                        toast(a, "${sel.size} indirme başladı"); onDismiss()
-                    }, enabled = sel.isNotEmpty(), modifier = Modifier.fillMaxWidth().padding(top = 14.dp).height(52.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = Accent)) {
-                        Icon(Icons.Filled.Download, null); Spacer(Modifier.width(8.dp))
-                        Text(if (sel.isEmpty()) "Seçim yap" else "${sel.size} dosyayı indir" + if (total > 0) " · ${sizeTxt(total)}" else "", fontWeight = FontWeight.SemiBold)
+                }
+            }
+
+            val f = files
+            Text("Sayfada bulunan dosyalar", color = Accent, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 18.dp, bottom = 2.dp))
+            when {
+                f == null -> Row(Modifier.padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp, color = Accent)
+                    Text("Sayfadaki videolar aranıyor…", color = Muted, modifier = Modifier.padding(start = 12.dp))
+                }
+                f.isEmpty() -> Text("Sayfada doğrudan video dosyası bulunamadı. Videoyu bir kez oynatıp tekrar İndir'e bas.", color = Muted, fontSize = 13.sp, modifier = Modifier.padding(vertical = 6.dp))
+                else -> f.forEach { x ->
+                    Row1(if (x.audio) Icons.Filled.MusicNote else Icons.Filled.Movie, x.label, x.size, { startFile(x) }) {
+                        Uri.parse(x.url).host?.let { h -> Web.headers[h] = mapOf("Referer" to page, "User-Agent" to (a.web?.settings?.userAgentString ?: "")) }
+                        PlayerActivity.openKeys(a, listOf(x.url), listOf(title.ifEmpty { x.label }), 0)
                     }
                 }
             }

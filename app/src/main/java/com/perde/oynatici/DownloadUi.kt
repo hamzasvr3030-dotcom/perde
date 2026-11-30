@@ -648,11 +648,13 @@ val SITES = listOf(
 
 object Cookies {
     /** WebView çerezlerini yt-dlp'nin okuyabildiği Netscape biçiminde kaydeder. */
-    fun save(ctx: android.content.Context) {
+    /** extraPage: tarayıcıda açık sayfanın sitesi de eklenir (giriş isteyen her site için). */
+    fun save(ctx: android.content.Context, extraPage: String? = null) {
         val cm = CookieManager.getInstance(); cm.flush()
+        val extra = extraPage?.let { android.net.Uri.parse(it).host }?.removePrefix("www.")?.let { listOf(".$it") } ?: emptyList()
         val sb = StringBuilder("# Netscape HTTP Cookie File\n")
         val exp = System.currentTimeMillis() / 1000 + 365L * 86400
-        SITES.flatMap { it.domains }.distinct().forEach { d ->
+        (SITES.flatMap { it.domains } + extra).distinct().forEach { d ->
             val host = "https://www" + d
             cm.getCookie(host)?.split(";")?.map { it.trim() }?.filter { '=' in it }?.forEach { c ->
                 sb.append(d).append("\tTRUE\t/\tTRUE\t").append(exp).append('\t').append(c.substringBefore('=')).append('\t').append(c.substringAfter('=')).append('\n')

@@ -552,6 +552,16 @@ object Dl {
         if (local) r.addOption("--enable-file-urls")
         if (useArchive && DlPrefs.archive && !local) r.addOption("--download-archive", archiveFile(c).absolutePath)
         if (safe) r.addOption("--cache-dir", File(c.filesDir, "ytdlp-cache").absolutePath) else Web.addCookies(c, r)
+        // Tarayıcıdan gelen indirme: sitenin istediği Referer, tarayıcı kimliği ve oturum çerezleri (yoksa 403)
+        val ref = if (local) null else DlRefs.get(j.url)
+        if (ref != null) {
+            r.addOption("--referer", ref)
+            r.addOption("--add-header", "User-Agent:" + BrowserUa.mobile(c))
+            runCatching { android.webkit.CookieManager.getInstance().getCookie(j.url) }.getOrNull()?.takeIf { it.isNotBlank() }
+                ?.let { r.addOption("--add-header", "Cookie:$it") }
+        }
+        // 403 sonrası YouTube: farklı istemci kimlikleriyle dene (web istemcisi sık reddediliyor)
+        if (safe && ("youtu" in j.url)) r.addOption("--extractor-args", "youtube:player_client=default,tv,web_safari,mweb")
         r.addCommands(listOf("--print-to-file", "after_move:filepath", pathFile.absolutePath))
         // görüntü ve ses boyutu ayrı ayrı (birleşik "filesize" bazen sadece sesin boyutunu veriyordu)
         r.addCommands(listOf("--print-to-file",
@@ -580,7 +590,7 @@ object Dl {
             val av1 = if (h > 1080) "" else "[vcodec!^=av01]"
             r.addOption("-f", "bv*[height<=$h][ext=mp4]$av1+ba[ext=m4a]/bv*[height<=$h]$av1+ba/b[height<=$h]/bv*+ba/b")
             r.addOption("--merge-output-format", "mp4")
-            if (onePass && !safe && !local) {
+            if (onePass && !safe && !local && ref == null) {
                 // ffmpeg görüntüyü ve sesi aynı anda çekip doğrudan tek mp4'e yazar: indirme bitince birleştirme beklenmez
                 r.addOption("--downloader", "ffmpeg")
                 r.addOption("--downloader-args", "ffmpeg_i:-reconnect 1 -reconnect_streamed 1 -reconnect_delay_max 5")

@@ -58,6 +58,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import java.io.File
+import kotlinx.coroutines.launch
 import java.util.Locale
 
 // ============================ Uygulama içi tarayıcı ============================
@@ -95,7 +96,9 @@ private fun BrowserScreen(a: BrowserActivity, start: String?) {
     var sheet by remember { mutableStateOf(false) }
     var menu by remember { mutableStateOf(false) }
     val found = remember { mutableStateListOf<String>() }
-    val mobileUa = remember { android.webkit.WebSettings.getDefaultUserAgent(a) }
+    val mobileUa = remember { BrowserUa.mobile(a) }
+    var pdfProg by remember { mutableStateOf<Float?>(null) }
+    val scope = rememberCoroutineScope()
     val desktopUa = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36"
 
     fun go(input: String) {
@@ -121,6 +124,17 @@ private fun BrowserScreen(a: BrowserActivity, start: String?) {
                     DropdownMenuItem({ Text(if (desktop) "Mobil görünüm" else "Masaüstü görünümü") }, {
                         menu = false; desktop = !desktop; a.web?.settings?.userAgentString = if (desktop) desktopUa else mobileUa; a.web?.reload()
                     }, leadingIcon = { Icon(Icons.Filled.Computer, null) })
+                    DropdownMenuItem({ Text("Sayfayı PDF olarak kaydet") }, {
+                        menu = false
+                        val w = a.web
+                        if (w == null || page.isEmpty()) toast(a, "Önce bir sayfa aç") else scope.launch {
+                            pdfProg = 0f
+                            PagePdf.prepare(w) { pdfProg = it }
+                            pdfProg = null
+                            PagePdf.print(a, w, title.ifEmpty { Web.site(page) })
+                        }
+                    }, leadingIcon = { Icon(Icons.Filled.PictureAsPdf, null) })
+                    DropdownMenuItem({ Text("Google ile giriş yap") }, { menu = false; go(BrowserUa.GOOGLE_LOGIN) }, leadingIcon = { Icon(Icons.Filled.AccountCircle, null) })
                     DropdownMenuItem({ Text("Ana sayfa") }, { menu = false; page = ""; address = ""; found.clear() }, leadingIcon = { Icon(Icons.Filled.Home, null) })
                     DropdownMenuItem({ Text("Kadraj'da indir sekmesinde aç") }, { menu = false; if (page.isNotEmpty()) openInDownloads(a, page) }, leadingIcon = { Icon(Icons.Filled.Download, null) })
                 }
@@ -132,6 +146,9 @@ private fun BrowserScreen(a: BrowserActivity, start: String?) {
                 WebView(c).apply {
                     a.web = this
                     settings.javaScriptEnabled = true; settings.domStorageEnabled = true
+                    settings.userAgentString = if (desktop) desktopUa else mobileUa
+                    settings.javaScriptCanOpenWindowsAutomatically = true
+                    BrowserUa.harden(this)
                     settings.mediaPlaybackRequiresUserGesture = true; settings.loadWithOverviewMode = true; settings.useWideViewPort = true
                     settings.builtInZoomControls = true; settings.displayZoomControls = false
                     CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
@@ -157,6 +174,13 @@ private fun BrowserScreen(a: BrowserActivity, start: String?) {
                 }
             }, modifier = Modifier.fillMaxSize())
             if (page.isEmpty()) BrowserHome { go(it) }
+            pdfProg?.let { p ->
+                Column(Modifier.fillMaxSize().background(Color(0xCC000000)), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                    CircularProgressIndicator(progress = { p.coerceIn(0.02f, 1f) }, color = Accent, modifier = Modifier.size(56.dp))
+                    Text("Sayfa hazırlanıyor… %${(p * 100).toInt()}", color = Color.White, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 16.dp))
+                    Text("Tüm sayfa kaydırılıyor, yüklenmeyen kısımlar açılıyor", color = Color.White.copy(alpha = 0.7f), fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp))
+                }
+            }
             // yakalanan videolar
             val pageOk = Web.isPage(page) && "google." !in page
             if (page.isNotEmpty() && (found.isNotEmpty() || pageOk))
@@ -172,39 +196,7 @@ private fun BrowserScreen(a: BrowserActivity, start: String?) {
         }
     }
 
-    if (sheet) ModalBottomSheet(onDismissRequest = { sheet = false }, containerColor = Surf) {
-        Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 28.dp)) {
-            Text("Bu sayfadaki videolar", fontSize = 21.sp, fontWeight = FontWeight.Bold)
-            if (Web.isPage(page) && "google." !in page) {
-                Row(Modifier.fillMaxWidth().padding(top = 12.dp).clip(RoundedCornerShape(16.dp)).background(Surf2).clickable { sheet = false; openInDownloads(a, page) }.padding(14.dp),
-                    verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Filled.TravelExplore, null, tint = Accent)
-                    Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
-                        Text("Sayfanın videosunu incele", fontWeight = FontWeight.SemiBold)
-                        Text("${Web.site(page)} · ${title.ifEmpty { page }}", color = Muted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
-                    Icon(Icons.Filled.ChevronRight, null, tint = Muted)
-                }
-            }
-            if (found.isNotEmpty()) Text("Yakalanan dosyalar", color = Accent, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 16.dp, bottom = 6.dp))
-            found.forEach { u ->
-                val name = Uri.parse(u).lastPathSegment ?: u
-                val audio = Regex("\\.(mp3|m4a|aac|ogg|opus)(\\?|$)", RegexOption.IGNORE_CASE).containsMatchIn(u)
-                Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(if (audio) Icons.Filled.MusicNote else Icons.Filled.Movie, null, tint = Muted)
-                    Text(name, Modifier.weight(1f).padding(horizontal = 10.dp), maxLines = 2, overflow = TextOverflow.Ellipsis, fontSize = 14.sp)
-                    IconButton(onClick = {
-                        Uri.parse(u).host?.let { h -> Web.headers[h] = mapOf("Referer" to page, "User-Agent" to (a.web?.settings?.userAgentString ?: "")) }
-                        PlayerActivity.openKeys(a, listOf(u), listOf(name), 0)
-                    }) { Icon(Icons.Filled.PlayArrow, "Oynat", tint = Accent) }
-                    IconButton(onClick = {
-                        Dl.addSingles(a, listOf(Triple(u, title.ifEmpty { name }, null)), DlOpts.defaults(audio)); toast(a, "İndirme başladı")
-                    }) { Icon(Icons.Filled.Download, "İndir", tint = Accent) }
-                }
-            }
-            if (found.isEmpty() && !Web.isPage(page)) Text("Henüz video yakalanmadı. Videoyu oynatmayı dene; oynayan video buraya düşer.", color = Muted)
-        }
-    }
+    if (sheet) MediaPickSheet(a, page, title, found.toList(), onInspect = { sheet = false; openInDownloads(a, page) }) { sheet = false }
 }
 
 @Composable

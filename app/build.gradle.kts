@@ -11,8 +11,8 @@ android {
         applicationId = "com.perde.oynatici"
         minSdk = 26
         targetSdk = 36
-        versionCode = 45
-        versionName = "3.0.3"
+        versionCode = 46
+        versionName = "3.1.0"
         ndk { abiFilters += listOf("arm64-v8a") }
     }
 
@@ -61,6 +61,7 @@ dependencies {
     implementation("androidx.palette:palette-ktx:1.0.0")
     implementation("androidx.work:work-runtime-ktx:2.10.1")   // takip edilen listelerin arka plan kontrolü
 
+    implementation("androidx.webkit:webkit:1.12.1")
     implementation("androidx.media3:media3-exoplayer:$media3")
     implementation("androidx.media3:media3-exoplayer-hls:$media3")
     implementation("androidx.media3:media3-exoplayer-dash:$media3")

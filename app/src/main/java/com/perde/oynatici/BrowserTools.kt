@@ -69,7 +69,7 @@ document.querySelectorAll('a[href]').forEach(function(a){if(/\.(mp4|webm|m4v|mov
 try{performance.getEntriesByType('resource').forEach(function(e){var n=e.name;if(/\.(m3u8|mpd|mp4|webm|m4v|mov|mp3|m4a)([?&#\/]|$)|[?&](mime|type|format)=(video|audio|hls|m3u8)|\/(hls|manifest|playlist)\.(m3u8|mpd)/i.test(n)&&!/\.(ts|m4s)([?#]|$)|googlevideo|doubleclick|\/ads?\//i.test(n))add(n);});}catch(x){}
 return JSON.stringify(s.slice(0,60));})()"""
 
-    private val AUDIO = Regex("\\.(mp3|m4a|aac|ogg|opus|wav|flac)(\\?|#|$)", RegexOption.IGNORE_CASE)
+    private val AUDIO = Regex("\\.(mp3|m4a|aac|opus|wav|flac)(\\?|#|$)", RegexOption.IGNORE_CASE)
 
     suspend fun collect(web: WebView): List<String> = suspendCancellableCoroutine { k ->
         web.post {
@@ -144,7 +144,7 @@ return JSON.stringify(s.slice(0,60));})()"""
     /** Tek adres: doğrudan dosya → boyut, HLS → her kalite. (IO iş parçacığında çağrılır) */
     fun probe(u: String, referer: String, ua: String): List<Found> = runCatching {
         val clean = u.substringBefore('#')
-        if (".m3u8" in clean.lowercase() || "hls" in clean.lowercase() && "m3u8" in clean.lowercase()) hls(u, referer, ua)
+        if (".m3u8" in clean.lowercase() || "hls" in clean.lowercase() && "m3u8" in clean.lowercase() || isPlaylist(u, referer, ua)) hls(u, referer, ua)
         else {
             val audio = AUDIO.containsMatchIn(clean)
             val name = Uri.parse(u).lastPathSegment ?: "dosya"
@@ -153,8 +153,19 @@ return JSON.stringify(s.slice(0,60));})()"""
         }
     }.getOrDefault(emptyList())
 
-    fun rank(l: List<Found>) = l.filter { it.hls || it.size == 0L || it.size > 50_000 }.distinctBy { it.url }
-        .sortedWith(compareByDescending<Found> { it.height }.thenByDescending { it.size })
+    /** Uzantısız adres: ilk baytları #EXTM3U mu? */
+    private fun isPlaylist(u: String, referer: String, ua: String): Boolean {
+        if (Regex("\\.(mp4|m4v|webm|mkv|mov|mp3|m4a|aac|ogg|opus)([?#]|$)", RegexOption.IGNORE_CASE).containsMatchIn(u)) return false
+        return runCatching {
+            val c = open(u, referer, ua); c.setRequestProperty("Range", "bytes=0-63")
+            val head = c.inputStream.use { s -> ByteArray(64).let { b -> String(b, 0, s.read(b).coerceAtLeast(0)) } }
+            c.disconnect(); head.trimStart('\uFEFF', ' ', '\n', '\r').startsWith("#EXTM3U")
+        }.getOrDefault(false)
+    }
+
+    // önce sırala, sonra tekilleştir: ana listeden gelen "1080p" satırı, aynı adresin çıplak "Akış" satırını yener
+    fun rank(l: List<Found>) = l.filter { it.hls || it.size == 0L || it.size > 50_000 }
+        .sortedWith(compareByDescending<Found> { it.height }.thenByDescending { it.size }).distinctBy { it.url }
 
     suspend fun analyze(urls: List<String>, referer: String, ua: String): List<Found> = withContext(Dispatchers.IO) {
         coroutineScope {
@@ -228,7 +239,7 @@ object Prefetch {
 }
 
 object PageQualities {
-    suspend fun of(ctx: Context, page: String): Pair<String, List<Quality>>? = Prefetch.page(ctx, page).await()
+    suspend fun of(ctx: Context, page: String): Pair<String, List<Quality>>? = kotlinx.coroutines.withTimeoutOrNull(25_000) { Prefetch.page(ctx, page).await() }
 
     suspend fun compute(ctx: Context, page: String): Pair<String, List<Quality>>? = withContext(Dispatchers.IO) {
         val a = runCatching { Web.analyze(ctx, page) }.getOrNull() as? Web.Analysis.Single ?: return@withContext null

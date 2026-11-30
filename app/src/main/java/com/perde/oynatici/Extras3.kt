@@ -65,10 +65,12 @@ import java.util.Locale
 /** Herhangi bir sitede gezerken sayfadaki videoyu yakalayıp oynatma/indirme. */
 class BrowserActivity : ComponentActivity() {
     var web: WebView? = null
+    /** Reklam/yeni pencere sekmesi açıksa kapatır (true döner); ana sayfa olduğu gibi kalır. */
+    var closeTab: (() -> Boolean)? = null
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         CookieManager.getInstance().setAcceptCookie(true)
-        onBackPressedDispatcher.addCallback(this) { if (web?.canGoBack() == true) web?.goBack() else finish() }
+        onBackPressedDispatcher.addCallback(this) { if (closeTab?.invoke() == true) return@addCallback; if (web?.canGoBack() == true) web?.goBack() else finish() }
         setContent { PerdeTheme { androidx.compose.material3.Surface(color = Bg, contentColor = androidx.compose.material3.MaterialTheme.colorScheme.onBackground) { BrowserScreen(this, intent.getStringExtra("url")) } } }
     }
     override fun onPause() { super.onPause(); web?.onPause(); Cookies.save(this) }
@@ -91,6 +93,11 @@ private val SEGMENT_RX = Regex("\\.(ts|m4s)([?#]|$)|/(seg|segment|chunk|frag)[-_
 private fun BrowserScreen(a: BrowserActivity, start: String?) {
     var address by remember { mutableStateOf(start ?: "") }
     var page by remember { mutableStateOf(start ?: "") }
+    var tab by remember { mutableStateOf<WebView?>(null) }
+    DisposableEffect(Unit) {
+        a.closeTab = { tab?.let { t -> tab = null; t.stopLoading(); t.destroy(); true } ?: false }
+        onDispose { a.closeTab = null; tab?.destroy() }
+    }
     var title by remember { mutableStateOf("") }
     var progress by remember { mutableIntStateOf(100) }
     var desktop by remember { mutableStateOf(false) }
@@ -103,7 +110,10 @@ private fun BrowserScreen(a: BrowserActivity, start: String?) {
     val desktopUa = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36"
 
     fun go(input: String) {
-        val t = input.trim(); if (t.isEmpty()) return
+        var t = input.trim(); if (t.isEmpty()) return
+        // klavyenin noktadan sonra eklediği boşluklar: "www. site. com/yol" → "www.site.com/yol"
+        val squeezed = t.replace(Regex("\\.\\s+"), ".").replace(Regex("\\s+/"), "/")
+        if (' ' !in squeezed && '.' in squeezed) t = squeezed
         val u = when {
             Web.isHttp(t) -> t
             '.' in t && ' ' !in t -> "https://$t"
@@ -118,7 +128,7 @@ private fun BrowserScreen(a: BrowserActivity, start: String?) {
             OutlinedTextField(address, { address = it }, singleLine = true, modifier = Modifier.weight(1f).height(52.dp), shape = CircleShape,
                 placeholder = { Text("Ara veya adres yaz") }, textStyle = LocalTextStyle.current.copy(fontSize = 14.sp),
                 leadingIcon = { Icon(if (page.startsWith("https")) Icons.Filled.Lock else Icons.Filled.Public, null, Modifier.size(18.dp), tint = Muted) },
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Go), keyboardActions = KeyboardActions(onGo = { go(address) }))
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Go, autoCorrectEnabled = false), keyboardActions = KeyboardActions(onGo = { go(address) }))
             Box {
                 IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, "Menü") }
                 DropdownMenu(menu, { menu = false }) {
@@ -149,6 +159,7 @@ private fun BrowserScreen(a: BrowserActivity, start: String?) {
                     settings.javaScriptEnabled = true; settings.domStorageEnabled = true
                     settings.userAgentString = if (desktop) desktopUa else mobileUa
                     settings.javaScriptCanOpenWindowsAutomatically = true
+                    settings.setSupportMultipleWindows(true)
                     BrowserUa.harden(this)
                     settings.mediaPlaybackRequiresUserGesture = true; settings.loadWithOverviewMode = true; settings.useWideViewPort = true
                     settings.builtInZoomControls = true; settings.displayZoomControls = false
@@ -156,7 +167,13 @@ private fun BrowserScreen(a: BrowserActivity, start: String?) {
                     webViewClient = object : WebViewClient() {
                         override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                             val s = request.url.scheme ?: return true
-                            return s != "http" && s != "https"   // intent://, market:// vb. uygulama dışına çıkmasın
+                            if (s != "http" && s != "https") return true   // intent://, market:// vb. uygulama dışına çıkmasın
+                            // video sayfasındayken başka siteye atan tıklama (çoğunlukla reklam): ayrı sekmede aç, sayfa gitmesin
+                            if (request.isForMainFrame && !request.isRedirect && Tabs.foreign(page, request.url.toString())) {
+                                tab = Tabs.make(view.context, view.settings.userAgentString) { tab = null }.also { it.loadUrl(request.url.toString()) }
+                                return true
+                            }
+                            return false
                         }
                         override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) { page = url; address = url; found.clear() }
                         override fun doUpdateVisitedHistory(view: WebView, url: String, isReload: Boolean) { page = url; address = url }
@@ -169,7 +186,7 @@ private fun BrowserScreen(a: BrowserActivity, start: String?) {
                         }
                         override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
                             val u = request.url.toString()
-                            if (MEDIA_RX.containsMatchIn(u.substringBefore('#')) && !SEGMENT_RX.containsMatchIn(u) && "googlevideo" !in u && "blob:" !in u)
+                            val add: () -> Unit = {
                                 view.post {
                                     if (u !in found && found.size < 40) {
                                         found.add(0, u)
@@ -178,10 +195,23 @@ private fun BrowserScreen(a: BrowserActivity, start: String?) {
                                         if (Web.isPage(page) && "google." !in page) Prefetch.page(a, page)
                                     }
                                 }
+                            }
+                            if (MEDIA_RX.containsMatchIn(u.substringBefore('#')) && !SEGMENT_RX.containsMatchIn(u) && "googlevideo" !in u && "blob:" !in u) add()
+                            // uzantısız adresler (ör. site.com/list/ŞİFRE): içeriğin ilk baytlarına bakılır, #EXTM3U ise akış listesidir
+                            else if (!request.isForMainFrame && Peek.worth(u, request.requestHeaders["Accept"]))
+                                Peek.check(u, request.requestHeaders["Referer"] ?: page, request.requestHeaders["User-Agent"] ?: BrowserUa.mobile(a)) { if (it) add() }
                             return null
                         }
                     }
                     webChromeClient = object : WebChromeClient() {
+                        override fun onCreateWindow(view: WebView, isDialog: Boolean, isUserGesture: Boolean, resultMsg: android.os.Message): Boolean {
+                            val t = Tabs.make(view.context, view.settings.userAgentString) { tab = null }
+                            (resultMsg.obj as WebView.WebViewTransport).webView = t
+                            resultMsg.sendToTarget()
+                            tab?.let { old -> old.stopLoading(); old.destroy() }
+                            tab = t
+                            return true
+                        }
                         override fun onProgressChanged(view: WebView, p: Int) { progress = p }
                         override fun onReceivedTitle(view: WebView, t: String?) { title = t ?: "" }
                     }
@@ -189,6 +219,19 @@ private fun BrowserScreen(a: BrowserActivity, start: String?) {
                 }
             }, modifier = Modifier.fillMaxSize())
             if (page.isEmpty()) BrowserHome { go(it) }
+            tab?.let { t ->
+                Column(Modifier.fillMaxSize().background(Bg)) {
+                    Row(Modifier.fillMaxWidth().background(Surf).padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                        IconButton(onClick = { a.closeTab?.invoke() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Sayfaya dön") }
+                        Column(Modifier.weight(1f)) {
+                            Text("Yeni sekme", color = Muted, fontSize = 12.sp)
+                            Text("Geri bas: sekme kapanır, sayfan kaldığı yerde", fontSize = 13.sp, maxLines = 1)
+                        }
+                        IconButton(onClick = { a.closeTab?.invoke() }) { Icon(Icons.Filled.Close, "Sekmeyi kapat") }
+                    }
+                    AndroidView(factory = { t }, modifier = Modifier.weight(1f).fillMaxWidth())
+                }
+            }
             pdfProg?.let { p ->
                 Column(Modifier.fillMaxSize().background(Color(0xCC000000)), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                     CircularProgressIndicator(progress = { p.coerceIn(0.02f, 1f) }, color = Accent, modifier = Modifier.size(56.dp))
@@ -411,5 +454,75 @@ class RecentWidget : AppWidgetProvider() {
     override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {
         val pr = goAsync()
         Thread { try { appWidgetManager.updateAppWidget(appWidgetIds, build(context)) } catch (_: Exception) { } finally { pr.finish() } }.start()
+    }
+}
+
+/** Uzantısı olmayan istekleri (fetch/XHR) koklar: HLS listesi mi? Her sunucu+yol kökü bir kez denenir. */
+object Peek {
+    private val STATIC = Regex("\\.(png|jpe?g|gif|webp|avif|svg|ico|css|woff2?|ttf|otf|js|mjs|json|html?|php|aspx?|txt|xml|vtt|srt|ts|m4s|aac|key)([?#]|$)", RegexOption.IGNORE_CASE)
+    private val SKIP = Regex("google|doubleclick|gstatic|facebook|analytics|yandex|cloudflare|cdn-cgi|recaptcha|hotjar|adservice|/ads?/|pixel|beacon|track|collect", RegexOption.IGNORE_CASE)
+    private val seen = java.util.concurrent.ConcurrentHashMap<String, Boolean>()
+    private val pool = java.util.concurrent.Executors.newFixedThreadPool(3)
+
+    private fun key(u: String) = runCatching { val x = android.net.Uri.parse(u); x.host + "/" + (x.pathSegments.firstOrNull() ?: "") }.getOrDefault(u)
+
+    fun worth(u: String, accept: String?): Boolean {
+        if (!u.startsWith("http") || STATIC.containsMatchIn(u) || SKIP.containsMatchIn(u)) return false
+        if (accept != null && ("text/html" in accept || "image/" in accept || "text/css" in accept)) return false
+        val k = key(u)
+        // bu kök daha önce liste çıkmadıysa bir daha bakma (video parçaları her saniye gelir)
+        if (seen[k] == false) return false
+        return seen.size < 400
+    }
+
+    fun check(u: String, referer: String, ua: String, done: (Boolean) -> Unit) {
+        val k = key(u)
+        pool.execute {
+            val ok = runCatching {
+                val c = java.net.URL(u).openConnection() as java.net.HttpURLConnection
+                c.connectTimeout = 4000; c.readTimeout = 5000
+                c.setRequestProperty("User-Agent", ua); c.setRequestProperty("Referer", referer)
+                c.setRequestProperty("Range", "bytes=0-63")
+                android.webkit.CookieManager.getInstance().getCookie(u)?.let { c.setRequestProperty("Cookie", it) }
+                val ct = c.contentType.orEmpty().lowercase()
+                val head = c.inputStream.use { s -> ByteArray(64).let { b -> String(b, 0, s.read(b).coerceAtLeast(0)) } }
+                c.disconnect()
+                head.trimStart('\uFEFF', ' ', '\n', '\r').startsWith("#EXTM3U") || "mpegurl" in ct && !head.startsWith("G@") || "dash+xml" in ct
+            }.getOrDefault(false)
+            if (ok) seen[k] = true else seen.putIfAbsent(k, false)
+            if (ok) done(true)
+        }
+    }
+}
+
+/** Ayrı sekme: reklam/yeni pencere açılınca ana sayfa yerinde kalır. */
+object Tabs {
+    private fun base(h: String?): String {
+        val p = (h ?: "").removePrefix("www.").split('.')
+        return if (p.size >= 3 && p[p.size - 2].length <= 3) p.takeLast(3).joinToString(".") else p.takeLast(2).joinToString(".")
+    }
+
+    /** Ana sayfadan başka bir siteye mi gidiliyor? (Google girişi ve ana sayfa hariç) */
+    fun foreign(page: String, to: String): Boolean {
+        if (page.isEmpty() || "google." in page || "accounts.google" in to) return false
+        val a = base(android.net.Uri.parse(page).host); val b = base(android.net.Uri.parse(to).host)
+        return a.isNotEmpty() && b.isNotEmpty() && a != b
+    }
+
+    fun make(ctx: android.content.Context, ua: String, onClose: () -> Unit): WebView = WebView(ctx).apply {
+        settings.javaScriptEnabled = true; settings.domStorageEnabled = true
+        settings.userAgentString = ua
+        settings.loadWithOverviewMode = true; settings.useWideViewPort = true
+        settings.mediaPlaybackRequiresUserGesture = true
+        CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
+        webViewClient = object : WebViewClient() {
+            override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
+                val s = request.url.scheme ?: return true
+                return s != "http" && s != "https"
+            }
+        }
+        webChromeClient = object : WebChromeClient() {
+            override fun onCloseWindow(window: WebView) { onClose() }
+        }
     }
 }

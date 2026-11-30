@@ -1,6 +1,7 @@
 package com.perde.oynatici
 
 import android.content.Context
+import android.net.Uri
 import com.yausername.ffmpeg.FFmpeg
 import com.yausername.youtubedl_android.YoutubeDL
 import com.yausername.youtubedl_android.YoutubeDLRequest
@@ -236,7 +237,7 @@ object Web {
         val pl = playlistOf(url)
         if (pl != null) r.addOption("--no-playlist")
         r.addOption("-I", if (isChannel(url)) "1:200" else "1:500")
-        val o = runJson(ctx, r)
+        val o = try { runJson(ctx, r) } catch (e: Exception) { sniffFallback(ctx, url, e) }
         if (o.optString("_type") != "playlist" && !o.has("entries")) try { infoFile(ctx, raw).writeText(o.toString()) } catch (_: Exception) { }
         val a: Analysis = if (o.optString("_type") == "playlist" || o.has("entries")) {
             val es = entries(o)
@@ -258,9 +259,28 @@ object Web {
         val r = YoutubeDLRequest(url)
         r.addOption("--no-playlist")
         r.addOption("-f", if (fallback) FALLBACK_FMT else playFmt())
-        val s = streamFrom(runJson(ctx, r), url)
+        val s = streamFrom(try { runJson(ctx, r) } catch (e: Exception) { sniffFallback(ctx, url, e) }, url)
         streamCache[key] = System.currentTimeMillis() to s
         s
+    }
+
+    /**
+     * yt-dlp siteyi tanımadıysa: sayfayı görünmez tarayıcıda açıp videoyu yakala,
+     * yakalanan adresi sayfanın Referer'ı ile yt-dlp'ye ver. Bilgi dosyası yazıldığı için indirme de bunu kullanır.
+     */
+    private suspend fun sniffFallback(ctx: Context, url: String, e: Exception): JSONObject {
+        val low = (e.message ?: "").lowercase()
+        val sniffable = listOf("unsupported url", "no video formats", "unable to extract", "no suitable", "unable to download webpage", "is not a valid url").any { it in low }
+        if (!sniffable || !isHttp(url)) throw e
+        val (media, title) = Sniffer.best(ctx, url) ?: throw IllegalStateException("Bu sitede video bulunamadı. Tarayıcıda açıp videoyu oynat, sonra İndir'e bas.")
+        val r = YoutubeDLRequest(media)
+        r.addOption("--no-playlist"); r.addOption("-f", "b/bv*+ba/best")
+        r.addOption("--referer", url); r.addOption("--add-header", "User-Agent:" + BrowserUa.mobile(ctx))
+        Uri.parse(media).host?.let { h -> headers[h] = mapOf("Referer" to url, "User-Agent" to BrowserUa.mobile(ctx)) }
+        val o = runJson(ctx, r)
+        o.put("webpage_url", url)
+        if (title.isNotBlank() && (o.optString("title").isBlank() || o.optString("extractor").startsWith("generic", true))) o.put("title", title)
+        return o
     }
 
     fun cached(url: String): Stream? = streamCache["$url#false"]?.second ?: streamCache["$url#true"]?.second

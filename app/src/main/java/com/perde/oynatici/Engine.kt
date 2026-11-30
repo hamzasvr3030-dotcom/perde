@@ -65,8 +65,13 @@ object Engine {
         override fun run() {
             val p = player ?: return
             if (abA >= 0 && abB > abA && p.currentPosition >= abB) p.seekTo(abA)
-            if (sleepAt > 0 && SystemClock.elapsedRealtime() >= sleepAt) { sleepAt = 0; p.pause() }
+            if (sleepAt > 0 && SystemClock.elapsedRealtime() >= sleepAt) { sleepAt = 0; p.pause(); p.volume = 1f }
             fade(p)
+            // Uyku zamanlayıcısı: son 60 saniyede ses yavaşça kısılır
+            if (sleepAt > 0) {
+                val left = sleepAt - SystemClock.elapsedRealtime()
+                if (left in 0..60_000) p.volume = (p.volume.coerceAtMost(left / 60_000f)).coerceIn(0.02f, 1f)
+            }
             if (++tickN % 5 == 0) {
                 val k = p.currentMediaItem?.mediaId
                 if (k != playKey) { playKey = k; playMs = 0; counted = false }

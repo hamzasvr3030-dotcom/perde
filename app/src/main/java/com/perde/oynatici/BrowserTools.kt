@@ -285,3 +285,56 @@ setTimeout(step,300);})()"""
             PrintAttributes.Builder().setMediaSize(PrintAttributes.MediaSize.ISO_A4).setColorMode(PrintAttributes.COLOR_MODE_COLOR).build())
     }
 }
+
+// ---------------------------- Desteklenmeyen siteler için video avcısı ----------------------------
+/**
+ * yt-dlp bir siteyi tanımazsa ("Unsupported URL") sayfa görünmez bir tarayıcıda açılır,
+ * videolar sessizce başlatılır ve ağdan geçen video adresleri yakalanır.
+ */
+object Sniffer {
+    private val MEDIA = Regex("\\.(mp4|m4v|webm|mkv|mov|m3u8|mpd|mp3|m4a)(\\?|#|$)", RegexOption.IGNORE_CASE)
+
+    suspend fun sniff(ctx: Context, page: String, waitMs: Long = 12_000): Pair<List<String>, String> = withContext(Dispatchers.Main) {
+        val hits = java.util.concurrent.CopyOnWriteArrayList<String>()
+        val w = WebView(ctx.applicationContext)
+        var title = ""
+        try {
+            w.settings.javaScriptEnabled = true; w.settings.domStorageEnabled = true
+            w.settings.mediaPlaybackRequiresUserGesture = false
+            w.settings.userAgentString = BrowserUa.mobile(ctx)
+            BrowserUa.harden(w)
+            CookieManager.getInstance().setAcceptThirdPartyCookies(w, true)
+            w.webViewClient = object : android.webkit.WebViewClient() {
+                override fun shouldInterceptRequest(view: WebView, request: android.webkit.WebResourceRequest): android.webkit.WebResourceResponse? {
+                    val u = request.url.toString()
+                    if (MEDIA.containsMatchIn(u.substringBefore('#')) && "googlevideo" !in u && u !in hits) hits.add(u)
+                    return null
+                }
+            }
+            w.loadUrl(page)
+            val t0 = System.currentTimeMillis()
+            while (System.currentTimeMillis() - t0 < waitMs) {
+                delay(1500)
+                w.evaluateJavascript("document.querySelectorAll('video,audio').forEach(function(v){try{v.muted=true;v.play();}catch(e){}});" +
+                    "var b=document.querySelector('[class*=play i],[aria-label*=play i],button[title*=play i]');if(b&&!window.__kp){window.__kp=1;try{b.click()}catch(e){}}", null)
+                if (hits.isNotEmpty() && System.currentTimeMillis() - t0 > 5000) break
+            }
+            title = suspendCancellableCoroutine { k -> w.evaluateJavascript("document.title") { r -> if (k.isActive) k.resume(runCatching { JSONArray("[$r]").getString(0) }.getOrDefault("")) } }
+            val dom = MediaProbe.collect(w)
+            (hits + dom).distinct() to title
+        } finally {
+            w.stopLoading(); w.destroy()
+        }
+    }
+
+    /** En iyi video adresi ve sayfa başlığı; bulunamazsa null. */
+    suspend fun best(ctx: Context, page: String): Pair<String, String>? {
+        val (urls, title) = sniff(ctx, page)
+        if (urls.isEmpty()) return null
+        val ranked = MediaProbe.analyze(urls, page, BrowserUa.mobile(ctx))
+        val pick = ranked.firstOrNull { !it.audio } ?: ranked.firstOrNull() ?: return null
+        // HLS ana listesi varsa onu ver: yt-dlp en iyi kaliteyi kendisi seçer
+        val master = urls.firstOrNull { ".m3u8" in it && ranked.none { r -> r.url == it } }
+        return (master ?: pick.url) to title
+    }
+}

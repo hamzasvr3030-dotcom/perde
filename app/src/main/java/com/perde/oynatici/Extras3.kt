@@ -82,8 +82,13 @@ class BrowserActivity : ComponentActivity() {
         savedWeb = savedInstanceState?.getBundle("web")
         onBackPressedDispatcher.addCallback(this) {
             if (closeTab?.invoke() == true) return@addCallback
-            if (backToVideo?.invoke() == true) return@addCallback
-            if (web?.canGoBack() == true) web?.goBack() else finish() }
+            val w = web
+            val normal = {
+                if (backToVideo?.invoke() != true) { if (w?.canGoBack() == true) w.goBack() else finish() }
+            }
+            // önce sayfanın üstünü kaplayan reklam katmanı varsa onu kapat; sayfa yerinde kalsın
+            if (w == null) normal() else w.evaluateJavascript(AdOverlay.JS) { r -> if ((r?.trim('"')?.toIntOrNull() ?: 0) == 0) normal() }
+        }
         setContent { PerdeTheme { androidx.compose.material3.Surface(color = Bg, contentColor = androidx.compose.material3.MaterialTheme.colorScheme.onBackground) { BrowserScreen(this, intent.getStringExtra("url")) } } }
     }
     override fun onPause() { super.onPause(); web?.onPause(); Cookies.save(this) }
@@ -554,4 +559,26 @@ object Tabs {
             override fun onCloseWindow(window: WebView) { onClose() }
         }
     }
+}
+
+/** Sayfanın üstünü kaplayan reklam katmanlarını (adres değişmeden çıkan) bulup kaldırır; kaldırılan sayıyı döner. */
+object AdOverlay {
+    const val JS = """(function(){
+var W=innerWidth,H=innerHeight,n=0;
+function big(r){return r.width*r.height>W*H*0.35&&r.bottom>0&&r.right>0&&r.top<H&&r.left<W;}
+function player(e){if(!e||!e.querySelector)return false;if(e.tagName==='VIDEO')return true;
+ if(e.querySelector('video'))return true;
+ var f=e.tagName==='IFRAME'?[e]:[].slice.call(e.querySelectorAll('iframe'));
+ return f.some(function(x){var s=x.src||'';return /player|embed|video|stream|vidmoly|ok[.]ru|vk[.]com|hotstream|vidrame|filemoon|youtube|dailymotion|vimeo/i.test(s)&&!/ads?[/._-]|banner|pop/i.test(s);});}
+[].slice.call(document.querySelectorAll('body *')).forEach(function(e){
+ if(!e.isConnected)return;
+ var cs=getComputedStyle(e);
+ if(cs.display==='none'||cs.visibility==='hidden'||+cs.opacity===0)return;
+ var pos=cs.position,z=parseInt(cs.zIndex)||0,r=e.getBoundingClientRect();
+ var over=(pos==='fixed'||pos==='sticky'||(pos==='absolute'&&z>=100))&&z>=10&&big(r);
+ var adFrame=e.tagName==='IFRAME'&&big(r)&&(pos==='fixed'||pos==='absolute');
+ if((over||adFrame)&&!player(e)&&e!==document.body&&e!==document.documentElement){e.remove();n++;}
+});
+if(n){[document.documentElement,document.body].forEach(function(x){if(x){x.style.overflow='';x.style.position='';}});}
+return n;})()"""
 }

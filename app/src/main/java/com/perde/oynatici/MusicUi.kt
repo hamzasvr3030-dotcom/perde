@@ -187,10 +187,12 @@ fun MusicScreen(vm: LibVM, go: (Route) -> Unit) {
             when (tab) {
                 0 -> ForYouPage(vm, go)
                 1 -> Box(Modifier.fillMaxSize()) {
-                    LazyColumn(contentPadding = PaddingValues(bottom = if (picked.isEmpty()) 24.dp else 150.dp)) {
+                    val ls = androidx.compose.foundation.lazy.rememberLazyListState()
+                    LazyColumn(state = ls, contentPadding = PaddingValues(end = 18.dp, bottom = if (picked.isEmpty()) 24.dp else 150.dp)) {
                         item { PlayButtons(songs) }
                         itemsIndexed(songs, key = { _, s -> s.key }) { i, s -> PickSongRow(s, picked, { Engine.playSongs(ctx, songs, i) }) { sel = s } }
                     }
+                    AlphaBar(remember(songs) { songs.map { it.title } }, ls, 1, Modifier.align(Alignment.CenterEnd).padding(end = 2.dp))
                     SongSelBar(songs, picked, vm, Modifier.align(Alignment.BottomCenter))
                 }
                 2 -> {
@@ -208,7 +210,10 @@ fun MusicScreen(vm: LibVM, go: (Route) -> Unit) {
                 }
                 3 -> {
                     val artists = remember(songs) { Music.artists(songs) }
-                    LazyColumn(contentPadding = PaddingValues(bottom = 24.dp)) {
+                    val als = androidx.compose.foundation.lazy.rememberLazyListState()
+                    Box(Modifier.fillMaxSize()) {
+                    AlphaBar(remember(artists) { artists.map { it.name } }, als, 0, Modifier.align(Alignment.CenterEnd).padding(end = 2.dp))
+                    LazyColumn(state = als, contentPadding = PaddingValues(end = 18.dp, bottom = 24.dp)) {
                         items(artists, key = { it.name }) { a ->
                             Row(Modifier.fillMaxWidth().clickable { go(Route.ArtistR(a.name)) }.padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                                 val s = a.songs.first()
@@ -219,6 +224,7 @@ fun MusicScreen(vm: LibVM, go: (Route) -> Unit) {
                                 }
                             }
                         }
+                    }
                     }
                 }
                 4 -> {
@@ -266,11 +272,13 @@ private fun SongListPage(title: String, header: @Composable () -> Unit, songs: L
     val picked = remember { mutableStateListOf<String>() }
     Page(title, back) {
         Box(Modifier.fillMaxSize()) {
-            LazyColumn(contentPadding = PaddingValues(bottom = if (picked.isEmpty()) 24.dp else 150.dp)) {
+            val ls = androidx.compose.foundation.lazy.rememberLazyListState()
+            LazyColumn(state = ls, contentPadding = PaddingValues(end = 18.dp, bottom = if (picked.isEmpty()) 24.dp else 150.dp)) {
                 item { header() }
                 item { PlayButtons(songs) }
                 itemsIndexed(songs, key = { _, s -> s.key }) { i, s -> PickSongRow(s, picked, { Engine.playSongs(ctx, songs, i) }) { sel = s } }
             }
+            AlphaBar(remember(songs) { songs.map { it.title } }, ls, 2, Modifier.align(Alignment.CenterEnd).padding(end = 2.dp))
             SongSelBar(songs, picked, vm, Modifier.align(Alignment.BottomCenter))
         }
     }

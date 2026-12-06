@@ -406,8 +406,29 @@ fun MiniPlayer(open: () -> Unit) {
         while (true) { Engine.player?.let { p -> val d = p.duration; progress = if (d > 0 && d != C.TIME_UNSET) p.currentPosition.toFloat() / d else 0f }; delay(500) }
     }
     val s = Music.byKey(NowState.key)
-    Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp).clip(RoundedCornerShape(18.dp)).background(Surf2).clickable(onClick = open)) {
-        Row(Modifier.padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
+    val scope = rememberCoroutineScope()
+    val dx = remember { androidx.compose.animation.core.Animatable(0f) }
+    val wPx = with(androidx.compose.ui.platform.LocalDensity.current) { 120.dp.toPx() }
+    Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp).clip(RoundedCornerShape(18.dp)).background(Surf2).clickable(onClick = open)
+        .pointerInput(Unit) {
+            detectHorizontalDragGestures(
+                onDragEnd = {
+                    val v = dx.value
+                    scope.launch {
+                        if (kotlin.math.abs(v) > wPx * 0.6f) {
+                            val p = Engine.player
+                            haptic(view)
+                            dx.animateTo(if (v < 0) -size.width.toFloat() else size.width.toFloat(), tween(140))
+                            if (v < 0) p?.seekToNextMediaItem() else p?.let { if (it.hasPreviousMediaItem()) it.seekToPreviousMediaItem() else it.seekTo(0) }
+                            dx.snapTo(if (v < 0) size.width * 0.4f else -size.width * 0.4f)
+                        }
+                        dx.animateTo(0f, tween(200))
+                    }
+                },
+                onDragCancel = { scope.launch { dx.animateTo(0f, tween(200)) } },
+            ) { ch, d -> ch.consume(); scope.launch { dx.snapTo(dx.value + d) } }
+        }) {
+        Row(Modifier.padding(8.dp).graphicsLayer { translationX = dx.value; alpha = 1f - (kotlin.math.abs(dx.value) / (size.width.coerceAtLeast(1f))).coerceIn(0f, 0.7f) }, verticalAlignment = Alignment.CenterVertically) {
             ArtImage(NowState.key, s?.uri, s?.path ?: NowState.key.takeIf { it.startsWith("/") }, Modifier.size(46.dp), RoundedCornerShape(12.dp))
             Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
                 Text(NowState.title, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
@@ -441,7 +462,7 @@ fun NowPlayingScreen(vm: LibVM, close: () -> Unit) {
     var lyricsSrc by remember { mutableStateOf("") }
     var sheet by remember { mutableStateOf<NpSheet?>(null) }
     var repeat by remember { mutableIntStateOf(p.repeatMode) }
-    var shuffle by remember { mutableStateOf(Engine.shuffled) }
+    val shuffle = Engine.shuffled.also { @Suppress("UNUSED_EXPRESSION") v }
     var fav by remember(key) { mutableStateOf(Favs.has(key)) }
     var sleepLabel by remember { mutableStateOf("") }
     LaunchedEffect(p) {
@@ -617,7 +638,7 @@ fun NowPlayingScreen(vm: LibVM, close: () -> Unit) {
         }
 
         Row(Modifier.fillMaxWidth().padding(vertical = 14.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = { shuffle = !shuffle; Engine.setShuffle(shuffle); Prefs.musicShuffle = shuffle; toast(ctx, if (shuffle) "Karışık: sıra karıştırıldı" else "Karışık kapalı: eski sıra") }) {
+            IconButton(onClick = { val on = !Engine.shuffled; Engine.setShuffle(on); Prefs.musicShuffle = on; haptic(view); toast(ctx, if (!on) "Karışık kapalı: eski sıra" else if (Engine.shuffled) "Karışık: sıra karıştırıldı" else "Karıştırılacak başka şarkı yok") }) {
                 Icon(Icons.Filled.Shuffle, "Karışık", tint = if (shuffle) Accent else NpFg.copy(alpha = 0.7f))
             }
             SideBtn(look.glass, Icons.Filled.SkipPrevious, "Önceki") { if (p.currentPosition > 4000) p.seekTo(0) else p.seekToPreviousMediaItem() }
@@ -771,11 +792,11 @@ private fun PeekArt(idx: Int, p: Player, m: Modifier) {
 
 @Composable
 /** [ver]: NowState sürümü — oynatıcı nesnesi aynı kaldığı için Compose kartı atlıyordu; sıra değişince anında yenilensin. */
-private fun NextCard(p: Player, @Suppress("UNUSED_PARAMETER") ver: Int, open: () -> Unit) {
-    val ni = p.nextMediaItemIndex
-    if (ni == C.INDEX_UNSET) return
+private fun NextCard(p: Player, ver: Int, open: () -> Unit) {
+    // ver burada okunmalı: kullanılmayan parametreyi Compose karşılaştırmaz, kart hiç yenilenmiyordu
+    val (ni, rest) = remember(ver, p.currentMediaItemIndex, p.mediaItemCount) { p.nextMediaItemIndex to (p.mediaItemCount - p.currentMediaItemIndex - 1) }
+    if (ni == C.INDEX_UNSET || ni < 0 || ni >= p.mediaItemCount) return
     val it = p.getMediaItemAt(ni); val s = Music.byKey(it.mediaId)
-    val rest = p.mediaItemCount - p.currentMediaItemIndex - 1
     Column(Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 10.dp).clip(RoundedCornerShape(18.dp)).background(NpFg.copy(alpha = 0.08f)).clickable(onClick = open).padding(horizontal = 14.dp, vertical = 10.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("SIRADAKİ", fontSize = 11.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp, color = NpFg.copy(alpha = 0.7f), modifier = Modifier.weight(1f))

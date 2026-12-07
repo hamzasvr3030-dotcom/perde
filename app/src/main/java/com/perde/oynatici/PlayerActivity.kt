@@ -399,7 +399,7 @@ class PlayerActivity : AppCompatActivity() {
         player.setMediaItems(items, idx, start)
         player.repeatMode = repeatModeOf(ui.repeat)
         Engine.resetShuffle()
-        player.setPlaybackSpeed(1f)
+        player.playbackParameters = androidx.media3.common.PlaybackParameters.DEFAULT   // müzikteki ses tonu videoya taşınmasın
         player.prepare()
         if (Prefs.resumeMode == 1 && saved > 0) { player.playWhenReady = false; ui.resumeAsk = saved }
         else { player.playWhenReady = true; if (start > 0) toast("Kaldığı yerden devam: ${fmtTime(start)}") }

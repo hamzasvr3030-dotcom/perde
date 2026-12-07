@@ -135,6 +135,14 @@ object Fx {
     var eightD by mutableStateOf(Prefs.sp.getBoolean("fx8d", false))
     var reverb by mutableIntStateOf(Prefs.sp.getInt("fxRev", 0))
     fun apply() { Engine.fx.eightD = eightD; Engine.fx.reverb = reverb; Prefs.sp.edit().putBoolean("fx8d", eightD).putInt("fxRev", reverb).apply() }
+    /** Müzikte hız ve ses tonu (yarım ton, hızdan bağımsız). */
+    var speed by mutableFloatStateOf(Prefs.sp.getFloat("mSpeed", 1f))
+    var semis by mutableIntStateOf(Prefs.sp.getInt("mPitch", 0))
+    fun params() = androidx.media3.common.PlaybackParameters(speed, Math.pow(2.0, semis / 12.0).toFloat())
+    fun applyTempo() {
+        Prefs.sp.edit().putFloat("mSpeed", speed).putInt("mPitch", semis).apply()
+        Engine.player?.takeIf { NowState.isMusic }?.playbackParameters = params()
+    }
     val on get() = eightD || reverb > 0
 }
 
@@ -154,6 +162,18 @@ fun FxContent() {
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         listOf("Kapalı", "Oda", "Salon", "Konser").forEachIndexed { i, t -> Pill(t, Fx.reverb == i) { Fx.reverb = i; Fx.apply() } }
     }
+    Row(Modifier.fillMaxWidth().padding(top = 18.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text("Ses tonu", fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+        Text(if (Fx.semis == 0) "Orijinal" else (if (Fx.semis > 0) "+" else "") + "${Fx.semis} yarım ton", color = Accent, fontSize = 13.sp)
+    }
+    Text("Şarkıyı hızlandırmadan inceltir ya da kalınlaştırır", color = Muted, fontSize = 12.sp)
+    Slider(Fx.semis.toFloat(), { Fx.semis = Math.round(it); Fx.applyTempo() }, valueRange = -6f..6f, steps = 11)
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text("Hız", fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+        Text("%.2f×".format(Fx.speed), color = Accent, fontSize = 13.sp)
+    }
+    Slider(Fx.speed, { Fx.speed = (Math.round(it * 20) / 20f); Fx.applyTempo() }, valueRange = 0.5f..1.5f, steps = 19)
+    if (Fx.speed != 1f || Fx.semis != 0) TextButton(onClick = { Fx.speed = 1f; Fx.semis = 0; Fx.applyTempo() }) { Text("Ton ve hızı sıfırla") }
     Spacer(Modifier.height(20.dp))
 }
 

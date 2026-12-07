@@ -323,7 +323,7 @@ object Engine {
         p.setMediaItems(songs.map { Music.item(it) }, index.coerceIn(0, songs.size - 1), 0)
         if (shuffle) setShuffle(true)
         p.repeatMode = when (Prefs.musicRepeat) { 1 -> Player.REPEAT_MODE_ONE; 2 -> Player.REPEAT_MODE_ALL; else -> Player.REPEAT_MODE_OFF }
-        p.setPlaybackSpeed(1f)
+        p.playbackParameters = Fx.params()
         p.skipSilenceEnabled = Prefs.skipSilence
         p.prepare(); p.play()
         NowState.refresh()
@@ -356,7 +356,7 @@ object Engine {
         p.setMediaItems(s.items, s.idx.coerceIn(0, s.items.size - 1), s.pos)
         shuffled = s.shuffled; origOrder = s.orig
         p.repeatMode = s.repeat
-        p.setPlaybackSpeed(1f)
+        p.playbackParameters = Fx.params()
         p.skipSilenceEnabled = Prefs.skipSilence
         p.playWhenReady = false
         p.prepare()

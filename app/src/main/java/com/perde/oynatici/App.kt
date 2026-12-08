@@ -21,6 +21,7 @@ class App : Application(), SingletonImageLoader.Factory {
         ThemeState.load()
         Report.init(this)
         ListenLog.init(this)
+        kopru.sync.Kopru.init(this) { listOf(KopruLater, KopruPlays(this)) }
         Fg.init(this)
         Shortcuts.setup(this)
         MediaWatch.start(this)

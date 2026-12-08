@@ -215,6 +215,7 @@ fun HomeScreen(vm: LibVM, go: (Route) -> Unit) {
                 if (vm.loading) CircularProgressIndicator(Modifier.align(Alignment.Center), color = Accent)
                 else Empty(Icons.Filled.VideoLibrary, "Telefonda video bulunamadı.\nAğ sekmesindeki Wi-Fi aktarım ile bilgisayardan video gönderebilirsin.")
             } else LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
+                item { LaterCard(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) }
                 item { StorageCard(vm, go) }
                 item { LowSpaceCard(vm, go) }
                 item {

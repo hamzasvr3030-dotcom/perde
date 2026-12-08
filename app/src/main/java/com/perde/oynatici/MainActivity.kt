@@ -158,6 +158,8 @@ fun Context.findActivity(): FragmentActivity? {
 class MainActivity : AppCompatActivity() {
     private var controller: ListenableFuture<MediaController>? = null
 
+    override fun onResume() { super.onResume(); kopru.sync.Kopru.poke(this, 1500) }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()

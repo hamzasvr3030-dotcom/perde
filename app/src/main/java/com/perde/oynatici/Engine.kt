@@ -79,7 +79,7 @@ object Engine {
                     Stats.tick(k, 250)
                     playMs += 250
                     // 30 sn'den fazla dinlenen şarkı "çalındı" sayılır (akıllı listeler için)
-                    if (!counted && playMs >= 30_000 && k != null) { counted = true; Stats.countPlay(k); ListenLog.add(k, p.currentMediaItem?.mediaMetadata) }
+                    if (!counted && playMs >= 30_000 && k != null) { counted = true; Stats.countPlay(k); ListenLog.add(k, p.currentMediaItem?.mediaMetadata); appCtx?.let { kopru.sync.Kopru.poke(it, 60_000) } }
                 }
                 if (p.isPlaying && SystemClock.elapsedRealtime() - lastSave > 5000) savePos()
             }

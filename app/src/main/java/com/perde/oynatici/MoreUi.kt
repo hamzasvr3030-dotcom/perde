@@ -103,6 +103,9 @@ fun MoreScreen(vm: LibVM, go: (Route) -> Unit) {
                 Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = Accent)
             }
 
+            LaterCard(Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
+            kopru.sync.KopruCard("Gelen: Claude'un eklediği \"sonra izle/dinle\" bağlantıları (burada ve ana ekranda görünür). Giden: son 60 günde dinlediğin/izlediğin parçaların adı, sanatçısı ve kaç kez açıldığı. Dosyalar, indirme geçmişi ve listeler telefonda kalır.", Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
+
             Group("Kadraj 3.0") {
                 GroupRow(Icons.Filled.Tv, "Diziler ve filmler", "Bölümler S01E03'e göre gruplanır") { go(Route.SeriesR) }
                 GroupRow(Icons.Filled.AutoAwesome, "Yılın Kadrajı", "Bu yılın hikâyesi", tint = Color(0xFFF472B6)) { go(Route.YearR) }

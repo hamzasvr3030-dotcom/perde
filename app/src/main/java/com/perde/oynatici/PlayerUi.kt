@@ -466,26 +466,39 @@ private fun BigPlay(playing: Boolean, onClick: () -> Unit) {
 private fun Controls(a: PlayerActivity) {
     val ui = a.ui
     Box(Modifier.fillMaxSize()) {
-        // üst
-        Row(Modifier.align(Alignment.TopCenter).fillMaxWidth()
+        // üst — dikeyde (dar ekran) ad ayrı satırda, düğmeler altında
+        BoxWithConstraints(Modifier.align(Alignment.TopCenter).fillMaxWidth()
             .background(Brush.verticalGradient(listOf(Color(0xE6000000), Color.Transparent)))
-            .windowInsetsPadding(WindowInsets.displayCutout).padding(horizontal = 12.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            GlassButton(Icons.AutoMirrored.Filled.ArrowBack, "Geri", 42.dp) { a.closePlayer() }
-            Column(Modifier.weight(1f).padding(start = 4.dp)) {
-                Text(ui.title, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            .windowInsetsPadding(WindowInsets.displayCutout).windowInsetsPadding(WindowInsets.statusBars)
+            .padding(horizontal = 12.dp, vertical = 10.dp)) {
+            val narrow = maxWidth < 560.dp
+            @Composable fun TitleBlock(m: Modifier) = Column(m.padding(start = 4.dp)) {
+                Text(ui.title, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, maxLines = if (narrow) 2 else 1, overflow = TextOverflow.Ellipsis)
                 val sub = listOfNotNull(resLabel(ui.vw, ui.vh).ifEmpty { null }, if (ui.night) "Gece modu" else null, if (ui.sleepLabel.isNotEmpty()) "Uyku ${ui.sleepLabel}" else null)
-                if (sub.isNotEmpty()) Text(sub.joinToString(" · "), color = Muted, fontSize = 12.sp)
+                if (sub.isNotEmpty()) Text(sub.joinToString(" · "), color = Muted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            if (!ui.casting) {
-                GlassButton(if (ui.fav) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder, "Favori", 40.dp, 20.dp, active = ui.fav) { a.toggleFav() }
-                if (a.isWeb) GlassButton(Icons.Filled.Download, "İndir", 40.dp, 20.dp, active = true) { ui.sheet = Sheet.DOWNLOAD }
-                GlassButton(Icons.Filled.ClosedCaption, "Altyazı", 40.dp, 20.dp) { ui.sheet = Sheet.SUBS }
-                GlassButton(Icons.Filled.Audiotrack, "Ses", 40.dp, 20.dp) { ui.sheet = Sheet.AUDIO }
-                PillText(fmtSpeed(ui.speed), ui.speed != 1f) { ui.sheet = Sheet.SPEED }
+            @Composable fun Actions() {
+                if (!ui.casting) {
+                    GlassButton(if (ui.fav) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder, "Favori", 40.dp, 20.dp, active = ui.fav) { a.toggleFav() }
+                    if (a.isWeb) GlassButton(Icons.Filled.Download, "İndir", 40.dp, 20.dp, active = true) { ui.sheet = Sheet.DOWNLOAD }
+                    GlassButton(Icons.Filled.ClosedCaption, "Altyazı", 40.dp, 20.dp) { ui.sheet = Sheet.SUBS }
+                    GlassButton(Icons.Filled.Audiotrack, "Ses", 40.dp, 20.dp) { ui.sheet = Sheet.AUDIO }
+                    PillText(fmtSpeed(ui.speed), ui.speed != 1f) { ui.sheet = Sheet.SPEED }
+                }
+                CastButton()
+                if (!ui.casting) GlassButton(Icons.Filled.MoreHoriz, "Diğer", 40.dp, 22.dp) { ui.sheet = Sheet.MORE }
             }
-            CastButton()
-            if (!ui.casting) GlassButton(Icons.Filled.MoreHoriz, "Diğer", 40.dp, 22.dp) { ui.sheet = Sheet.MORE }
+            if (narrow) Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    GlassButton(Icons.AutoMirrored.Filled.ArrowBack, "Geri", 42.dp) { a.closePlayer() }
+                    TitleBlock(Modifier.weight(1f))
+                }
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) { Actions() }
+            } else Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                GlassButton(Icons.AutoMirrored.Filled.ArrowBack, "Geri", 42.dp) { a.closePlayer() }
+                TitleBlock(Modifier.weight(1f))
+                Actions()
+            }
         }
 
         // orta

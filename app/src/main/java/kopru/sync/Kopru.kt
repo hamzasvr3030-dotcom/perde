@@ -161,13 +161,13 @@ object Kopru {
                 if (deleted > 0) "$deleted silindi" else null,
                 if (held > 0) "⚠ $held silme bekletildi (çok sayıda kayıp; yerel veri sıfırlanmış olabilir)" else null,
             )
+            sp.edit().putLong("lastOk", System.currentTimeMillis()).apply()
+            report(ctx, token, null)
             return@withLock setStatus(parts.joinToString(" · "))
-        } catch (e: AuthError) {
-            return@withLock setStatus("Token geçersiz (401) — Köprü ayarlarından yeniden gir")
-        } catch (e: IOException) {
-            return@withLock setStatus("Çevrimdışı ya da sunucuya ulaşılamadı; sonra yeniden denenecek")
         } catch (e: Exception) {
-            return@withLock setStatus("Hata: ${e.message ?: e.javaClass.simpleName}")
+            val msg = explain(e)
+            report(ctx, token, msg)
+            return@withLock setStatus(msg)
         } finally {
             withContext(NonCancellable + Dispatchers.Main) { busy = false }
         }
@@ -179,6 +179,42 @@ object Kopru {
     private fun saveKnown(key: String, s: Set<String>) { sp.edit().putStringSet("known_$key", HashSet(s)).apply() }
 
     private class AuthError : Exception()
+    private class HttpError(val code: Int, val detail: String) : Exception("sunucu $code: $detail")
+
+    /** Hatanın gerçek sebebi, kullanıcıya okunur biçimde. */
+    fun explain(e: Throwable): String = when (e) {
+        is AuthError -> "Token geçersiz (401) — Köprü ayarlarından yeniden gir"
+        is HttpError -> when (e.code) {
+            in 500..599 -> "Sunucu hatası (${e.code}); sonra yeniden denenecek"
+            413 -> "İstek çok büyük (413)"
+            else -> "Sunucu isteği reddetti (${e.code}): ${e.detail}"
+        }
+        is java.net.SocketTimeoutException -> "Zaman aşımı: sunucu yanıt vermedi; sonra yeniden denenecek"
+        is java.net.UnknownHostException -> "Adres bulunamadı: internet yok ya da sunucu adresi yanlış"
+        is java.net.ConnectException -> "Bağlantı kurulamadı (sunucu kapalı ya da ağ engelliyor)"
+        is javax.net.ssl.SSLException -> "Güvenli bağlantı (SSL) hatası: ${e.message?.take(80) ?: ""}"
+        is java.net.MalformedURLException -> "Sunucu adresi geçersiz — Köprü ayarlarından düzelt"
+        is IOException -> "Ağ hatası: ${e.message?.take(100) ?: e.javaClass.simpleName}"
+        is org.json.JSONException -> "Sunucu yanıtı okunamadı: ${e.message?.take(80) ?: ""}"
+        else -> "Hata: ${e.message?.take(120) ?: e.javaClass.simpleName}"
+    }
+
+    /** Eşitleme sonucunu sunucuya bildirir (Claude'un durum aracında görünür). Ağ yoksa sessizce geçer. */
+    private fun report(ctx: Context, token: String, error: String?) {
+        val app = runCatching { tables().firstOrNull()?.path?.substringBefore('/') }.getOrNull() ?: return
+        val ver = runCatching { ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName }.getOrNull() ?: ""
+        runCatching { http("POST", "/api/status", token, JSONObject().put("app", app).put("ok", error == null).put("error", error ?: JSONObject.NULL).put("version", ver)) }
+    }
+
+    /** Arka plandan günde bir kez: son başarılı eşitleme 20 saatten eskiyse hemen eşitler. */
+    fun daily(ctx: Context) {
+        if (!ready()) return
+        val now = System.currentTimeMillis()
+        // saatte en fazla bir deneme (ağ yoksa pil tüketmesin)
+        if (now - sp.getLong("lastOk", 0) > 20 * 3600_000L && now - sp.getLong("dailyTry", 0) > 3600_000L) {
+            sp.edit().putLong("dailyTry", now).apply(); poke(ctx, 1000)
+        }
+    }
 
     private fun http(method: String, path: String, token: String, body: JSONObject?): JSONObject {
         val c = URL(url.trimEnd('/') + path).openConnection() as HttpURLConnection
@@ -195,7 +231,7 @@ object Kopru {
             val code = c.responseCode
             if (code == 401) throw AuthError()
             val text = (if (code in 200..299) c.inputStream else c.errorStream)?.bufferedReader()?.use { it.readText() }.orEmpty()
-            if (code !in 200..299) throw IllegalStateException("sunucu $code: ${runCatching { JSONObject(text).optString("error") }.getOrDefault(text.take(120))}")
+            if (code !in 200..299) throw HttpError(code, runCatching { JSONObject(text).optString("error") }.getOrDefault(text.take(120)))
             return JSONObject(text.ifEmpty { "{}" })
         } finally { c.disconnect() }
     }

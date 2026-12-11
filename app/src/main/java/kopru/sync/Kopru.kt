@@ -92,11 +92,16 @@ object Kopru {
     private fun ready() = ::sp.isInitialized && enabled && hasToken
 
     /** Değişiklikten sonra çağrılır: birkaç saniye içinde (art arda değişiklikler birleşerek) eşitler. */
+    /** Sunucudan gelen satırlar uygulanırken true: uygulamanın kendi kaydı yeni bir eşitleme tetiklemesin. */
+    @Volatile private var applying = false
+
     fun poke(ctx: Context, delayMs: Long = 4000) {
-        if (!ready()) return
+        if (!ready() || applying) return
         val app = ctx.applicationContext
         pending?.cancel()
-        pending = scope.launch { delay(delayMs); runCatching { sync(app) } }
+        // Yalnızca bekleme iptal edilebilir; eşitlemenin kendisi ayrı bir işte çalışır,
+        // sonraki poke onu yarıda kesemez (aksi hâlde imleç kaydedilmeden iş ölür ve döngüye girer).
+        pending = scope.launch { delay(delayMs); scope.launch { runCatching { sync(app) } } }
     }
 
     /** Elle "Şimdi eşitle". Sonucu metin olarak döndürür. */
@@ -121,7 +126,7 @@ object Kopru {
                         val arr = r.optJSONArray("rows") ?: JSONArray()
                         val rows = (0 until arr.length()).map { arr.getJSONObject(it) }
                         if (rows.isNotEmpty()) {
-                            withContext(Dispatchers.Main) { t.apply(rows) }
+                            withContext(Dispatchers.Main) { applying = true; try { t.apply(rows) } finally { applying = false } }
                             val known = known(key)
                             rows.forEach { if (it.optInt("deleted") == 1) known.remove(it.getString("id")) else known.add(it.getString("id")) }
                             saveKnown(key, known)
@@ -164,11 +169,11 @@ object Kopru {
         } catch (e: Exception) {
             return@withLock setStatus("Hata: ${e.message ?: e.javaClass.simpleName}")
         } finally {
-            withContext(Dispatchers.Main) { busy = false }
+            withContext(NonCancellable + Dispatchers.Main) { busy = false }
         }
     }
 
-    private suspend fun setStatus(s: String): String { sp.edit().putString("status", s).apply(); withContext(Dispatchers.Main) { status = s }; return s }
+    private suspend fun setStatus(s: String): String { sp.edit().putString("status", s).apply(); withContext(NonCancellable + Dispatchers.Main) { status = s }; return s }
 
     private fun known(key: String): MutableSet<String> = HashSet(sp.getStringSet("known_$key", emptySet()) ?: emptySet())
     private fun saveKnown(key: String, s: Set<String>) { sp.edit().putStringSet("known_$key", HashSet(s)).apply() }

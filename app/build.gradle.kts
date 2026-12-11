@@ -11,8 +11,8 @@ android {
         applicationId = "com.perde.oynatici"
         minSdk = 26
         targetSdk = 36
-        versionCode = 58
-        versionName = "3.3.0"
+        versionCode = 59
+        versionName = "3.3.1"
         ndk { abiFilters += listOf("arm64-v8a") }
     }
 

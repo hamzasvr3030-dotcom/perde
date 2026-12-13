@@ -21,12 +21,13 @@ class App : Application(), SingletonImageLoader.Factory {
         ThemeState.load()
         Report.init(this)
         ListenLog.init(this)
-        kopru.sync.Kopru.init(this) { listOf(KopruLater, KopruPlays(this)) }
+        kopru.sync.Kopru.init(this) { listOf(KopruLater, KopruPlays(this), KopruDlCmd, KopruDlJobs(this)) }
         Fg.init(this)
         Shortcuts.setup(this)
         MediaWatch.start(this)
         Headset.start(this)
         FollowWorker.schedule(this)
+        KopruDl.start(this)
         K3.initKasa(this)
         runCatching { DeviceEq.start(this) }
     }

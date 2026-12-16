@@ -97,6 +97,8 @@ sealed interface Route {
     data object SmbList : Route
     data class SmbBrowse(val server: SmbServer, val path: String) : Route
     data object Transfer : Route
+    data object YayinR : Route
+    data object SendR : Route
     data object More : Route
     data object Private : Route
     data object TrashR : Route
@@ -118,6 +120,7 @@ object AppState {
     var update by mutableStateOf<Updater.Rel?>(null)
     var sharedUrl by mutableStateOf<String?>(null)
     var openNet by mutableIntStateOf(0)
+    var openSend by mutableStateOf(false)
     var clipUrl by mutableStateOf<String?>(null)
     var eqSheet by mutableStateOf(false)
     var forceClip = false
@@ -178,6 +181,7 @@ class MainActivity : AppCompatActivity() {
         if (i.getBooleanExtra("openNow", false)) AppState.showNow = true
         if (i.action == Intent.ACTION_SEND) Web.extractUrl(i.getStringExtra(Intent.EXTRA_TEXT))?.let { AppState.sharedUrl = it; AppState.openNet++ }
         if (i.getBooleanExtra("openDownloads", false)) AppState.openNet++
+        if (i.getBooleanExtra("openSend", false)) AppState.openSend = true
         i.getIntExtra("tab", -1).takeIf { it in 0..4 }?.let { AppState.tab = it; AppState.showNow = false }
         if (i.getBooleanExtra("fromClipTile", false)) AppState.forceClip = true
         i.getStringExtra("playFile")?.let { AppState.playFile = it }
@@ -277,6 +281,13 @@ private fun Shell(vm: LibVM) {
             val s = stacks[2]; while (s.size > 1) s.removeAt(s.lastIndex)
         }
     }
+    LaunchedEffect(AppState.openSend) {
+        if (AppState.openSend) {
+            AppState.openSend = false; AppState.showNow = false; AppState.tab = 3
+            val s = stacks[3]; while (s.size > 1) s.removeAt(s.lastIndex)
+            s.add(Route.SendR)
+        }
+    }
     BackHandler(AppState.showNow || stack.size > 1 || tab != 0) {
         when {
             AppState.showNow -> AppState.showNow = false
@@ -346,6 +357,8 @@ private fun Shell(vm: LibVM) {
                 Route.SmbList -> SmbListScreen(go, back)
                 is Route.SmbBrowse -> SmbBrowseScreen(r.server, r.path, go, back)
                 Route.Transfer -> TransferScreen(back)
+                Route.YayinR -> YayinScreen(go, back)
+                Route.SendR -> SendScreen(vm, back)
                 Route.More -> MoreScreen(vm, go)
                 Route.Private -> PrivateScreen(vm, back)
                 Route.TrashR -> TrashScreen(vm, back)

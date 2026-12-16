@@ -448,6 +448,8 @@ fun VideoActions(v: Video, vm: LibVM, dismiss: () -> Unit, play: () -> Unit) {
                 ctx.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType(v.mime ?: "video/*")
                     .putExtra(Intent.EXTRA_STREAM, v.uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION), "Paylaş"))
             }
+            ActionItem(Icons.Filled.Podcasts, if (Yayin.find(v.key) != null) "Yayından kaldır" else "Yayınla") { Yayin.toggle(ctx, v.key, v.title, true, v.duration, v.size); dismiss() }
+            ActionItem(Icons.Filled.Computer, "Bilgisayara gönder") { Sender.add(SendFile(v.key, v.title, true, v.size, v.duration)); dismiss(); AppState.openSend = true }
             ActionItem(Icons.Filled.MusicNote, "Sesini müzik olarak kaydet (MP3/M4A)") { dialog = 9 }
             ActionItem(Icons.Filled.DriveFileMove, "Başka klasöre taşı") { dialog = 6 }
             ActionItem(Icons.Filled.FileCopy, "Başka klasöre kopyala") { dialog = 7 }

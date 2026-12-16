@@ -349,7 +349,7 @@ private fun SongActions(s: Song, vm: LibVM, dismiss: () -> Unit) {
     val scope = rememberCoroutineScope()
     var dialog by remember { mutableIntStateOf(0) }
     if (dialog == 0) ModalBottomSheet(onDismissRequest = dismiss, containerColor = Surf) {
-        Column(Modifier.padding(bottom = 24.dp)) {
+        Column(Modifier.padding(bottom = 24.dp).verticalScroll(rememberScrollState())) {
             Row(Modifier.padding(horizontal = 20.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                 ArtImage(s.key, s.uri, s.path, Modifier.size(52.dp))
                 Column(Modifier.padding(start = 12.dp)) { Text(s.title, fontWeight = FontWeight.Bold, maxLines = 1); Text(s.artist, color = Muted, fontSize = 13.sp) }
@@ -370,6 +370,9 @@ private fun SongActions(s: Song, vm: LibVM, dismiss: () -> Unit) {
             ActionItem(Icons.Filled.Share, "Paylaş") {
                 dismiss(); ctx.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("audio/*").putExtra(Intent.EXTRA_STREAM, s.uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION), "Paylaş"))
             }
+            val yTitle = if (s.artist.isBlank()) s.title else "${s.artist} - ${s.title}"
+            ActionItem(Icons.Filled.Podcasts, if (Yayin.find(s.key) != null) "Yayından kaldır" else "Yayınla") { Yayin.toggle(ctx, s.key, yTitle, false, s.duration, s.size); dismiss() }
+            ActionItem(Icons.Filled.Computer, "Bilgisayara gönder") { Sender.add(SendFile(s.key, yTitle, false, s.size, s.duration)); dismiss(); AppState.openSend = true }
             ActionItem(Icons.Filled.Edit, "Etiketleri düzenle") { dialog = 4 }
             ActionItem(Icons.Filled.NotificationsActive, "Zil sesi yap") { dialog = 5 }
             ActionItem(Icons.Filled.Info, "Bilgi") { dialog = 3 }
@@ -530,6 +533,10 @@ fun NowPlayingScreen(vm: LibVM, close: () -> Unit) {
                     }, leadingIcon = { Icon(Icons.Filled.Share, null) })
                     DropdownMenuItem({ Text("Story olarak paylaş") }, { menu = false; StoryCard.share(ctx, key, NowState.title, NowState.artist) }, leadingIcon = { Icon(Icons.Filled.AutoAwesome, null) })
                     if (song != null) DropdownMenuItem({ Text("Zil sesi yap") }, { menu = false; RingReq.song = song }, leadingIcon = { Icon(Icons.Filled.NotificationsActive, null) })
+                    DropdownMenuItem({ Text(if (Yayin.find(key) != null) "Yayından kaldır" else "Yayınla") }, {
+                        menu = false; Engine.savePos()
+                        Yayin.toggle(ctx, key, if (NowState.artist.isBlank()) NowState.title else "${NowState.artist} - ${NowState.title}", song == null, song?.duration ?: 0L, song?.size ?: 0L)
+                    }, leadingIcon = { Icon(Icons.Filled.Podcasts, null) })
                     DropdownMenuItem({ Text("Çalma ayarları") }, { menu = false; sheet = NpSheet.SETTINGS }, leadingIcon = { Icon(Icons.Filled.Tune, null) })
                     DropdownMenuItem({ Text("Çalmayı durdur") }, {
                         menu = false; ctx.stopService(Intent(ctx, PlaybackService::class.java)); Engine.release(); close()

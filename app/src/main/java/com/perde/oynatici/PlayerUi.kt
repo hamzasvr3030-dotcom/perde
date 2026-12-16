@@ -795,6 +795,10 @@ private fun MoreSheet(a: PlayerActivity) {
     FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         if (a.isWeb) Tile(Icons.Filled.Download, "İndir", true) { ui.sheet = Sheet.DOWNLOAD }
         Tile(Icons.Filled.PhotoCamera, "Ekran görüntüsü") { ui.sheet = null; a.screenshot() }
+        val pub = Yayin.find(ui.key) != null
+        Tile(Icons.Filled.Podcasts, if (pub) "Yayından kaldır" else "Yayınla", pub) {
+            val k = ui.key; Engine.savePos(); Yayin.toggle(a, k, ui.title, !isAudioName(k), a.player.duration.coerceAtLeast(0), 0L); ui.sheet = null
+        }
         Tile(Icons.Filled.ContentCut, "Kes / GIF yap") { ui.sheet = Sheet.CLIP }
         Tile(Icons.Filled.Toc, "Bölümler ve sahneler", ui.chapters.isNotEmpty()) { ui.sheet = Sheet.CHAPTERS }
         Tile(Icons.Filled.EditNote, "Notlar ve yer imleri") { ui.sheet = Sheet.BOOKMARKS }

@@ -5,8 +5,6 @@ import android.net.Uri
 import fi.iki.elonen.NanoHTTPD
 import java.io.File
 import java.io.FileInputStream
-import java.net.Inet4Address
-import java.net.NetworkInterface
 import java.net.URLEncoder
 
 /**
@@ -20,6 +18,8 @@ class LocalServer(private val ctx: Context) : NanoHTTPD(PORT) {
         private var inst: LocalServer? = null
         var transferEnabled = false
         val uploaded = mutableListOf<String>()
+        /** Chromecast adresindeki rastgele anahtar: aynı ağdaki başkaları videoları isteyemesin. */
+        private val secret = ByteArray(16).also { java.security.SecureRandom().nextBytes(it) }.joinToString("") { "%02x".format(it) }
 
         @Synchronized fun start(ctx: Context): Boolean {
             if (inst?.isAlive == true) return true
@@ -28,16 +28,11 @@ class LocalServer(private val ctx: Context) : NanoHTTPD(PORT) {
         @Synchronized fun stop() { inst?.stop(); inst = null }
         val running get() = inst?.isAlive == true
 
-        fun ip(): String? = try {
-            NetworkInterface.getNetworkInterfaces().toList().filter { it.isUp && !it.isLoopback }
-                .sortedBy { if (it.name.startsWith("wlan")) 0 else 1 }
-                .flatMap { it.inetAddresses.toList() }
-                .firstOrNull { it is Inet4Address && it.isSiteLocalAddress }?.hostAddress
-        } catch (_: Exception) { null }
+        fun ip(): String? = LanNet.ips().firstOrNull()
 
         fun streamUrl(key: String): String? {
             val ip = ip() ?: return null
-            return "http://$ip:$PORT/v?k=" + URLEncoder.encode(key, "UTF-8")
+            return "http://$ip:$PORT/v?s=$secret&k=" + URLEncoder.encode(key, "UTF-8")
         }
     }
 
@@ -49,7 +44,7 @@ class LocalServer(private val ctx: Context) : NanoHTTPD(PORT) {
 
     override fun serve(s: IHTTPSession): Response = try {
         when (s.uri) {
-            "/v" -> stream(s, false)
+            "/v" -> if (s.parameters["s"]?.firstOrNull() == secret) stream(s, false) else forbidden()
             "/d" -> if (transferEnabled) stream(s, true) else forbidden()
             "/up" -> if (transferEnabled) upload(s) else forbidden()
             "/" -> if (transferEnabled) newFixedLengthResponse(Response.Status.OK, "text/html; charset=utf-8", page()) else forbidden()

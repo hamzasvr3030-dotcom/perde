@@ -202,7 +202,7 @@ object Fg {
     fun init(app: Application) {
         app.registerActivityLifecycleCallbacks(object : Application.ActivityLifecycleCallbacks {
             override fun onActivityStarted(a: Activity) { started++ }
-            override fun onActivityStopped(a: Activity) { started = (started - 1).coerceAtLeast(0) }
+            override fun onActivityStopped(a: Activity) { started = (started - 1).coerceAtLeast(0); if (started == 0 && !a.isChangingConfigurations) Engine.syncPos(now = true) }
             override fun onActivityCreated(a: Activity, b: Bundle?) {}
             override fun onActivityResumed(a: Activity) {}
             override fun onActivityPaused(a: Activity) {}

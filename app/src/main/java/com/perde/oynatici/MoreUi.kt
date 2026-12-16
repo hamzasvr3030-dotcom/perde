@@ -56,6 +56,8 @@ fun NetScreen(go: (Route) -> Unit) {
             NetCard(Icons.Filled.Public, "Tarayıcı", "Herhangi bir sitede gez, sayfadaki videoyu yakalayıp oynat veya indir.") {
                 ctx.startActivity(android.content.Intent(ctx, BrowserActivity::class.java)) }
             NetCard(Icons.Filled.Computer, "Ağ klasörleri (SMB)", if (servers.isEmpty()) "Bilgisayardaki paylaşılan klasörlerden dosyaları indirmeden izle." else "${servers.size} kayıtlı sunucu · " + servers.joinToString { it.title }.take(60)) { go(Route.SmbList) }
+            NetCard(Icons.Filled.Podcasts, "Yayınlananlar", "Telefonla bilgisayardaki Kadraj arasında yayınladığın video ve şarkılar; kaldığın yer iki tarafta da aynı.") { go(Route.YayinR) }
+            NetCard(Icons.Filled.SendToMobile, "Bilgisayara gönder", if (Sender.running) "Açık · PIN ekranda" else "Hotspot ya da aynı Wi-Fi üzerinden, PIN ile. Dosyalar internete çıkmaz.") { go(Route.SendR) }
             NetCard(Icons.Filled.Wifi, "Wi-Fi aktarım", "Bilgisayardan telefona veya telefondan bilgisayara dosya aktar." + (ip?.let { "\nTelefonun adresi: $it" } ?: "")) { go(Route.Transfer) }
             Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Brush.linearGradient(listOf(AccentDeep, Accent.copy(alpha = 0.35f)))).padding(20.dp)) {
                 Column {

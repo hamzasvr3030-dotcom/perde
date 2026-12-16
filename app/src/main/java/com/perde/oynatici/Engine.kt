@@ -220,7 +220,7 @@ object Engine {
             .setPreferredTextLanguage("tr").setPreferredAudioLanguage("tr")
             .setSelectUndeterminedTextLanguage(true).build()
         p.addListener(object : Player.Listener {
-            override fun onIsPlayingChanged(isPlaying: Boolean) { if (!isPlaying) { savePos(); Stats.flush() } else { ensureEffects(); appCtx?.let { ServiceLink.ensure(it) } } }
+            override fun onIsPlayingChanged(isPlaying: Boolean) { if (!isPlaying) { savePos(); Stats.flush(); if (!p.playWhenReady || p.playbackState == Player.STATE_ENDED) syncPos() } else { ensureEffects(); appCtx?.let { ServiceLink.ensure(it) } } }
             // bildirimden/kulaklıktan karıştırma açılırsa da listeyi gerçekten karıştır (sıra ekranında görünsün)
             override fun onShuffleModeEnabledChanged(shuffleModeEnabled: Boolean) { if (shuffleModeEnabled) handler.post { setShuffle(true) } }
             override fun onEvents(player: Player, events: Player.Events) {
@@ -230,6 +230,8 @@ object Engine {
                 }
             }
             override fun onPositionDiscontinuity(old: Player.PositionInfo, new: Player.PositionInfo, reason: Int) {
+                val was = old.mediaItem?.mediaId
+                if (was != null && was != new.mediaItem?.mediaId) Prefs.dur(was).let { d -> Yayin.onPos(was, if (reason == Player.DISCONTINUITY_REASON_AUTO_TRANSITION && d > 0) d else old.positionMs, d) }
                 if (reason == Player.DISCONTINUITY_REASON_AUTO_TRANSITION) {
                     val k = old.mediaItem?.mediaId ?: return
                     val d = Prefs.dur(k).takeIf { it > 0 } ?: old.positionMs
@@ -269,6 +271,13 @@ object Engine {
         Prefs.lastKey = k
         Prefs.lastTitle = p.currentMediaItem?.mediaMetadata?.title?.toString() ?: ""
         lastSave = SystemClock.elapsedRealtime()
+    }
+
+    /** Yayındaki öğenin kalınan yerini Köprü'ye bildirir (yalnızca durunca, parça değişince, uygulamadan çıkınca). */
+    fun syncPos(now: Boolean = false) {
+        val p = player ?: return
+        val d = p.duration.takeIf { it > 0 && it != C.TIME_UNSET } ?: return
+        Yayin.onPos(p.currentMediaItem?.mediaId, p.currentPosition, d, now)
     }
 
     fun ensureEffects() {
@@ -374,7 +383,7 @@ object Engine {
     fun release() {
         ServiceLink.drop()
         Stats.flush()
-        savePos()
+        savePos(); syncPos()
         handler.removeCallbacks(ticker)
         releaseEffects()
         player?.release()

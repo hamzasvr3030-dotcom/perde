@@ -1,0 +1,2 @@
+- Yeni logo: film şeridi
+- Arama ve favorilerde Seçenekler menüsü açılıyor

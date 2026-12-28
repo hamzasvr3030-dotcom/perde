@@ -88,13 +88,9 @@ fun GroupSwitch(icon: ImageVector, title: String, sub: String?, value: Boolean, 
     if (!last) HorizontalDivider(Modifier.padding(start = 58.dp), color = Line)
 }
 
-/** Kadraj logosu: degrade kare içinde "K". */
+/** Kadraj logosu: film karesi. */
 @Composable
-fun KLogo(size: Dp = 34.dp) {
-    Box(Modifier.size(size).clip(RoundedCornerShape(size * 0.28f)).background(Brush.linearGradient(listOf(AccentSoft, Accent))), contentAlignment = Alignment.Center) {
-        Text("K", color = Color.White, fontWeight = FontWeight.Black, fontSize = (size.value * 0.58f).sp)
-    }
-}
+fun KLogo(size: Dp = 34.dp) = Box(Modifier.size(size).clip(RoundedCornerShape(size * 0.12f))) { FilmKaresi(Modifier.fillMaxSize()) }
 
 /** Kaynak sitesine göre renkli yuvarlak ikon. */
 @Composable
@@ -113,7 +109,7 @@ fun PillSwitch(options: List<String>, selected: Int, onSelect: (Int) -> Unit) {
             val on = i == selected
             Box(Modifier.weight(1f).height(42.dp).clip(CircleShape).background(if (on) Accent else Color.Transparent)
                 .clickable { haptic(view); onSelect(i) }, contentAlignment = Alignment.Center) {
-                Text(o, color = if (on) Color.White else Muted, fontWeight = if (on) FontWeight.Bold else FontWeight.Medium, fontSize = 15.sp)
+                Text(o, color = if (on) OnAcc else Muted, fontWeight = if (on) FontWeight.Bold else FontWeight.Medium, fontSize = 15.sp)
             }
         }
     }

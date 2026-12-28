@@ -41,7 +41,7 @@ import androidx.compose.ui.unit.sp
 fun StylePicker() {
     val ctx = LocalContext.current
     Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        UiStyle.ALL.indices.chunked(2).forEach { row ->
+        UiStyle.ALL.indices.reversed().chunked(2).forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 row.forEach { i ->
                     StyleCard(UiStyle.ALL[i], ThemeState.styleIdx == i, Modifier.weight(1f)) {
@@ -105,7 +105,7 @@ private fun StyleCard(s: UiStyle, on: Boolean, m: Modifier, pick: () -> Unit) {
 @Composable
 fun PlayBtn(kind: Int, playing: Boolean, size: androidx.compose.ui.unit.Dp, onClick: () -> Unit) {
     val shape = if (kind == 3) RoundedCornerShape(size * 0.3f) else CircleShape
-    val onAcc = if (Accent.luminanceSafe() > 0.6f) Color(0xFF111114) else Color.White
+    val onAcc = OnAcc
     val (bgMod, tint) = when (kind) {
         1 -> Modifier.background(Accent) to onAcc
         2 -> Modifier.border(2.5.dp, Accent, CircleShape).background(Accent.copy(alpha = 0.12f)) to Accent

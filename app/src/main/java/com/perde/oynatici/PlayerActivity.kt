@@ -1115,6 +1115,7 @@ class PlayerActivity : AppCompatActivity() {
     override fun onResume() { super.onResume(); hideBars() }
 
     override fun onStop() {
+        DevamWidget.yenile(applicationContext)
         super.onStop()
         Engine.savePos()
         if (!isInPictureInPictureMode && !Prefs.bgPlay && !isChangingConfigurations && !ui.casting && !Engine.audioOnly) player.pause()

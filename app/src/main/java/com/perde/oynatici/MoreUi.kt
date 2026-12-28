@@ -46,11 +46,11 @@ private fun NetCard(icon: ImageVector, title: String, sub: String, onClick: () -
 }
 
 @Composable
-fun NetScreen(go: (Route) -> Unit) {
+fun NetScreen(go: (Route) -> Unit, back: (() -> Unit)? = null) {
     val ctx = LocalContext.current
     val servers = remember { Smb.servers() }
     val ip = remember { LocalServer.ip() }
-    Page("Ağ", null) {
+    Page("Ağ", back) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             NetCard(Icons.Filled.Download, "Bağlantı aç ve indir", "YouTube, Instagram, TikTok, Spotify listeleri ve desteklenen diğer kaynaklardan oynatma veya indirme.") { AppState.tab = 2 }
             NetCard(Icons.Filled.Public, "Tarayıcı", "Herhangi bir sitede gez, sayfadaki videoyu yakalayıp oynat veya indir.") {
@@ -75,7 +75,7 @@ fun NetScreen(go: (Route) -> Unit) {
 
 // ============================ Daha fazla ============================
 @Composable
-fun MoreScreen(vm: LibVM, go: (Route) -> Unit) {
+fun MoreScreen(vm: LibVM, go: (Route) -> Unit, back: (() -> Unit)? = null) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     var checking by remember { mutableStateOf(false) }
@@ -91,7 +91,7 @@ fun MoreScreen(vm: LibVM, go: (Route) -> Unit) {
             }
         }
     }
-    Page("Daha fazla", null) {
+    Page("Bütün ayarlar", back) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = 32.dp)) {
             // profil kartı
             Row(Modifier.padding(horizontal = 16.dp).fillMaxWidth().clip(RoundedCornerShape(20.dp))
@@ -108,7 +108,7 @@ fun MoreScreen(vm: LibVM, go: (Route) -> Unit) {
             LaterCard(Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
             kopru.sync.KopruCard("Gelen: Claude'un eklediği \"sonra izle/dinle\" bağlantıları (burada ve ana ekranda görünür). Giden: son 60 günde dinlediğin/izlediğin parçaların adı, sanatçısı ve kaç kez açıldığı. Dosyalar, indirme geçmişi ve listeler telefonda kalır.", Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
 
-            Group("Kadraj 3.0") {
+            Group("Dizi, yıl ve ekosistem") {
                 GroupRow(Icons.Filled.Tv, "Diziler ve filmler", "Bölümler S01E03'e göre gruplanır") { go(Route.SeriesR) }
                 GroupRow(Icons.Filled.AutoAwesome, "Yılın Kadrajı", "Bu yılın hikâyesi", tint = Color(0xFFF472B6)) { go(Route.YearR) }
                 GroupRow(Icons.Filled.Hub, "Ekosistem ve kurallar", "Kasa teması, Rota odak müziği, cihaz EQ, indirme kuralları", last = true) { go(Route.K3R) }

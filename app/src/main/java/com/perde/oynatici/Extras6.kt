@@ -203,7 +203,7 @@ fun BigHeader(title: String, kicker: String? = null, actions: @Composable RowSco
     Row(Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.statusBars).padding(start = 18.dp, top = 10.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         androidx.compose.foundation.layout.Column(Modifier.weight(1f)) {
             if (kicker != null) Text(kicker, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Accent, maxLines = 1)
-            Text(title, fontSize = (ThemeState.style.titleSize.takeIf { it > 0 } ?: 34).sp, fontWeight = FontWeight(ThemeState.style.titleWeight), letterSpacing = (-0.5).sp, maxLines = 1)
+            Text(title, fontSize = (ThemeState.style.titleSize.takeIf { it > 0 } ?: 34).sp, fontWeight = FontWeight(ThemeState.style.titleWeight), letterSpacing = 0.sp, fontFamily = Yazi4.Baslik, maxLines = 1)
         }
         ActionPill(actions)
     }
@@ -211,14 +211,14 @@ fun BigHeader(title: String, kicker: String? = null, actions: @Composable RowSco
 
 @Composable
 fun Pill(text: String, on: Boolean, onClick: () -> Unit) {
-    Text(text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = if (on) Color.White else Ink.copy(alpha = 0.85f),
+    Text(text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = if (on) OnAcc else Ink.copy(alpha = 0.85f),
         modifier = Modifier.clip(CircleShape).background(if (on) Accent else Surf2).clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 9.dp))
 }
 
 @Composable
 fun SecTitle(t: String, action: String? = null, onAction: () -> Unit = {}) {
     Row(Modifier.fillMaxWidth().padding(start = 18.dp, end = 18.dp, top = 20.dp, bottom = 10.dp), verticalAlignment = Alignment.Bottom) {
-        Text(t, fontSize = 21.sp, fontWeight = FontWeight.Black, modifier = Modifier.weight(1f))
+        Text(t, fontSize = 28.sp, fontFamily = Yazi4.Baslik, fontWeight = FontWeight.ExtraBold, modifier = Modifier.weight(1f))
         if (action != null) Text(action, color = Accent, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, modifier = Modifier.clickable(onClick = onAction))
     }
 }
@@ -238,8 +238,9 @@ fun ForYouPage(vm: LibVM, go: (Route) -> Unit) {
     val weekCount = remember(ListenLog.ver) { ListenLog.all().count { !it.video && System.currentTimeMillis() - it.at < 7 * 86_400_000L } }
     val recent = remember(ListenLog.ver) { ListenLog.all().filter { !it.video }.distinctBy { it.key }.take(4) }
     LazyColumn(contentPadding = PaddingValues(bottom = 24.dp)) {
+        item { PlakKarti(vm) }
         item {
-            Column(Modifier.padding(horizontal = 16.dp, vertical = 6.dp).fillMaxWidth().clip(RoundedCornerShape(24.dp))
+            Column(Modifier.padding(horizontal = 16.dp, vertical = 6.dp).fillMaxWidth().clip(RoundedCornerShape(Rad))
                 .background(Brush.linearGradient(listOf(AccentDeep, Surf))).padding(18.dp)) {
                 Text("BU HAFTA", fontSize = 11.sp, letterSpacing = 1.5.sp, fontWeight = FontWeight.Bold, color = AccentSoft)
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp)) {

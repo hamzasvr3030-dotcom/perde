@@ -44,8 +44,8 @@ fun SelBar(count: Int, total: Int, onAll: () -> Unit, onClose: () -> Unit, modif
             val all = count >= total && total > 0
             Row(Modifier.clip(CircleShape).background(if (all) Accent else Accent.copy(alpha = 0.15f)).clickable(onClick = onAll).padding(horizontal = 12.dp, vertical = 7.dp),
                 verticalAlignment = Alignment.CenterVertically) {
-                Icon(if (all) Icons.Filled.Deselect else Icons.Filled.SelectAll, null, Modifier.size(18.dp), tint = if (all) Color.White else Accent)
-                Text(if (all) " Hiçbiri" else " Tümünü seç", color = if (all) Color.White else Accent, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                Icon(if (all) Icons.Filled.Deselect else Icons.Filled.SelectAll, null, Modifier.size(18.dp), tint = if (all) OnAcc else Accent)
+                Text(if (all) " Hiçbiri" else " Tümünü seç", color = if (all) OnAcc else Accent, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
             }
             Spacer(Modifier.width(6.dp))
         }
@@ -68,7 +68,7 @@ fun SelAction(icon: ImageVector, label: String, tint: Color = Ink, enabled: Bool
 fun SelMark(on: Boolean) {
     Box(Modifier.padding(end = 10.dp).size(24.dp).clip(CircleShape).background(if (on) Accent else Color.Transparent)
         .then(if (on) Modifier else Modifier.background(Ink.copy(alpha = 0.12f))), contentAlignment = Alignment.Center) {
-        if (on) Icon(Icons.Filled.Check, null, tint = Color.White, modifier = Modifier.size(16.dp))
+        if (on) Icon(Icons.Filled.Check, null, tint = OnAcc, modifier = Modifier.size(16.dp))
     }
 }
 

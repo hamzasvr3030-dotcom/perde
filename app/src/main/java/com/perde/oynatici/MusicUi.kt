@@ -500,11 +500,11 @@ fun NowPlayingScreen(vm: LibVM, close: () -> Unit) {
     }
 
     val look = ThemeState.style.play
-    val artShape = when (look.art) { 1 -> CircleShape; 2 -> RoundedCornerShape(6.dp); 3 -> RoundedCornerShape(34.dp); else -> RoundedCornerShape(Rad + 8.dp) }
+    val artShape = when (look.art) { 1, 4 -> CircleShape; 2 -> RoundedCornerShape(6.dp); 3 -> RoundedCornerShape(34.dp); else -> RoundedCornerShape(Rad + 8.dp) }
     // plak: çalarken döner, durunca olduğu yerde kalır
     var spin by remember { mutableFloatStateOf(0f) }
     LaunchedEffect(NowState.playing, look.art) {
-        if (look.art != 1 || !NowState.playing) return@LaunchedEffect
+        if (look.art !in intArrayOf(1, 4) || !NowState.playing || !Prefs.hareket) return@LaunchedEffect
         var last = 0L
         while (true) { androidx.compose.runtime.withFrameNanos { t -> if (last != 0L) spin = (spin + (t - last) / 1e9f * 24f) % 360f; last = t } }
     }
@@ -600,11 +600,12 @@ fun NowPlayingScreen(vm: LibVM, close: () -> Unit) {
                     val sc = (1f - 0.2f * dist) * (artScale + (1f - artScale) * dist)
                     val glow = if (look.art == 3) Accent else Color.Black
                     Box(Modifier.zIndex(1f - dist).graphicsLayer { translationX = pos * sp; scaleX = sc; scaleY = sc; alpha = 1f - 0.6f * dist
-                            if (look.art == 1 && d == 0) rotationZ = spin }
+                            if ((look.art == 1 || look.art == 4) && d == 0) rotationZ = spin }
                         .size(side).shadow(if (dist < 0.5f) (if (look.art == 3) 44.dp else 30.dp) else 0.dp, artShape, ambientColor = glow, spotColor = glow).clip(artShape)
                         .background(Brush.linearGradient(listOf(tint, AccentDeep))), contentAlignment = Alignment.Center) {
                         val b = art
-                        if (k == key && b != null) Image(b, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                        if (look.art == 4) { Plak(Modifier.fillMaxSize()) { if (k == key && b != null) Image(b, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) else ArtImage(k, sg?.uri, sg?.path ?: k.takeIf { it.startsWith("/") }, Modifier.fillMaxSize(), CircleShape, 384) } }
+                        else if (k == key && b != null) Image(b, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
                         else ArtImage(k, sg?.uri, sg?.path ?: k.takeIf { it.startsWith("/") }, Modifier.fillMaxSize(), artShape, 640)
                         if (look.art == 1) {   // plak ortası
                             Box(Modifier.fillMaxSize().background(Brush.radialGradient(listOf(Color.Transparent, Color.Transparent, Color.Black.copy(alpha = 0.25f)))))
@@ -619,7 +620,7 @@ fun NowPlayingScreen(vm: LibVM, close: () -> Unit) {
         Row(Modifier.fillMaxWidth().padding(top = 18.dp), verticalAlignment = Alignment.CenterVertically) {
             if (look.center) Spacer(Modifier.width(48.dp))
             Column(Modifier.weight(1f), horizontalAlignment = if (look.center) Alignment.CenterHorizontally else Alignment.Start) {
-                Text(NowState.title, fontSize = if (look.center) 24.sp else 22.sp, fontWeight = if (look.center) FontWeight.Black else FontWeight.Bold, maxLines = 1, modifier = Modifier.basicMarquee())
+                Text(NowState.title, fontSize = if (Film) 36.sp else if (look.center) 24.sp else 22.sp, fontFamily = if (Film) Yazi4.Baslik else null, fontWeight = if (look.center || Film) FontWeight.Black else FontWeight.Bold, maxLines = 1, modifier = Modifier.basicMarquee())
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     AudioBars(NowState.playing, NpFg.copy(alpha = 0.8f), Modifier.padding(end = 8.dp))
                     Text(NowState.artist.ifEmpty { "Bilinmeyen sanatçı" }, color = NpFg.copy(alpha = 0.75f), maxLines = 1, overflow = TextOverflow.Ellipsis)

@@ -869,7 +869,7 @@ class DownloadService : Service() {
         override fun run() {
             if (Dl.activeCount == 0 && Dl.preparing == 0) { Dl.totalBps = 0; Dl.speedHist.clear(); ServiceCompat.stopForeground(this@DownloadService, ServiceCompat.STOP_FOREGROUND_REMOVE); stopSelf(); started = false; return }
             Dl.sampleSpeed()
-            nm.notify(41, notif())
+            nm.notify(41, notif()); InerWidget.yenile(this@DownloadService)
             h.postDelayed(this, 1000)
         }
     }
@@ -884,5 +884,5 @@ class DownloadService : Service() {
         return START_NOT_STICKY
     }
 
-    override fun onDestroy() { h.removeCallbacks(tick); super.onDestroy() }
+    override fun onDestroy() { h.removeCallbacks(tick); InerWidget.yenile(this, true); super.onDestroy() }
 }

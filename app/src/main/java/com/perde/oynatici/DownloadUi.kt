@@ -136,14 +136,16 @@ fun DownloadScreen(go: (Route) -> Unit) {
             }
             if (mode == 0) {
                 item {
-                    OutlinedTextField(text, { text = it }, modifier = Modifier.fillMaxWidth(), shape = CircleShape.takeIf { !text.contains('\n') } ?: RoundedCornerShape(24.dp), maxLines = 5,
+                    if (Film) BaglantiKutusu(text, { text = it }) { clip.getText()?.text?.let { text = it } ?: toast(ctx, "Panoda bağlantı yok") }
+                    else OutlinedTextField(text, { text = it }, modifier = Modifier.fillMaxWidth(), shape = CircleShape.takeIf { !text.contains('\n') } ?: RoundedCornerShape(24.dp), maxLines = 5,
                         placeholder = { Text("Video veya ses bağlantısı yapıştırın") },
                         trailingIcon = {
                             if (text.isEmpty()) IconButton(onClick = { clip.getText()?.text?.let { text = it } }) { Icon(Icons.Filled.ContentPaste, "Yapıştır") }
                             else IconButton(onClick = { text = "" }) { Icon(Icons.Filled.Close, "Temizle") }
                         })
-                    Text("YouTube, Instagram, TikTok, X, Facebook, Vimeo, SoundCloud, Spotify listeleri ve yüzlerce site · tek video, liste veya kanal",
-                        color = Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp, bottom = 10.dp))
+                    if (Dl.jobs.isEmpty()) Text("YouTube, Instagram, TikTok, X, Facebook, Vimeo, SoundCloud, Spotify listeleri ve yüzlerce site · tek video, liste veya kanal",
+                        color = Muted, fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp, bottom = 10.dp))
+                    if (Film && urls.isEmpty() && Dl.jobs.isEmpty()) IndirSeridi()
                 }
                 if (urls.size > 1) item { BulkCard(urls) { audio -> ask(DlReq.Singles(urls.map { Triple(it, Web.site(it), null) }), audio) } }
                 else if (single != null) {
@@ -212,6 +214,7 @@ fun DownloadScreen(go: (Route) -> Unit) {
             // ---- indirmeler ----
             if (Dl.jobs.isNotEmpty()) {
                 item { SpeedPanel() }
+                item { Text(if (DlPrefs.wifiOnly) "Yalnız wifi açıkken indirir" else "Mobil veriyle de indirir", color = Muted, fontSize = 15.sp, modifier = Modifier.padding(top = 10.dp)) }
                 item {
                     Row(Modifier.fillMaxWidth().padding(top = 22.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text("İndirmeler", fontWeight = FontWeight.Bold, fontSize = 18.sp, modifier = Modifier.weight(1f))
@@ -299,7 +302,7 @@ private fun BigAction(icon: ImageVector, label: String, primary: Boolean, m: Mod
 @Composable
 private fun SingleCard(a: Web.Analysis.Single, onPlay: () -> Unit, onVideo: () -> Unit, onAudio: () -> Unit, onList: (() -> Unit)?) {
     val s = a.s
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Surf).padding(12.dp)) {
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(Rad)).background(Surf).padding(12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Thumb169(s.thumb, Modifier.width(140.dp), s.durationSec)
             Column(Modifier.weight(1f).padding(start = 12.dp)) {
@@ -325,7 +328,7 @@ private fun SingleCard(a: Web.Analysis.Single, onPlay: () -> Unit, onVideo: () -
 
 @Composable
 private fun BulkCard(urls: List<String>, onDl: (Boolean) -> Unit) {
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Surf).padding(14.dp)) {
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(Rad)).background(Surf).padding(14.dp)) {
         Text("${urls.size} bağlantı bulundu", fontWeight = FontWeight.Bold, fontSize = 17.sp)
         urls.take(6).forEach { Text("• ${Web.site(it)} · ${it.take(60)}", color = Muted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) }
         if (urls.size > 6) Text("… ve ${urls.size - 6} tane daha", color = Muted, fontSize = 12.sp)
@@ -339,7 +342,7 @@ private fun BulkCard(urls: List<String>, onDl: (Boolean) -> Unit) {
 
 @Composable
 private fun MultiHeader(a: Web.Analysis.Multi, selected: List<String>, follow: Boolean, onFollow: (Boolean) -> Unit, pickFirst: (Int) -> Unit, onDl: (Boolean) -> Unit) {
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Brush.verticalGradient(listOf(AccentDeep, Surf))).padding(14.dp)) {
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(Rad)).background(Brush.verticalGradient(listOf(AccentDeep, Surf))).padding(14.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(52.dp).clip(RoundedCornerShape(14.dp)).background(Accent), contentAlignment = Alignment.Center) {
                 Icon(if (a.isChannel) Icons.Filled.AccountBox else Icons.AutoMirrored.Filled.PlaylistPlay, null, tint = Color(0xFF14100E))
@@ -419,7 +422,7 @@ private fun sourceOf(url: String, audio: Boolean, list: Boolean = false): Pair<I
 private fun JobRow(j: Job, compact: Boolean = false) {
     val ctx = LocalContext.current
     val selecting = DlSel.ids.isNotEmpty(); val on = j.id in DlSel.ids
-    Row(Modifier.fillMaxWidth().padding(vertical = if (compact) 2.dp else 5.dp).clip(RoundedCornerShape(20.dp))
+    Row(Modifier.fillMaxWidth().padding(vertical = if (compact) 2.dp else 5.dp).clip(RoundedCornerShape(Rad))
         .background(if (on) Accent.copy(alpha = 0.18f) else if (compact) Color.Transparent else Surf)
         .combinedClickable(onClick = {
             if (selecting) DlSel.ids.toggle(j.id)
@@ -441,7 +444,7 @@ private fun JobRow(j: Job, compact: Boolean = false) {
                 else -> j.phase
             }
             Text(sub, color = when (j.state) { Job.ERR -> BAD; Job.DONE, Job.SKIP -> OK; else -> Muted }, fontSize = 12.sp, maxLines = 2)
-            if (j.state == Job.RUN || j.state == Job.PAUSED || j.state == Job.Q) LinearProgressIndicator(progress = { j.progress }, modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp).height(6.dp).clip(CircleShape), color = Accent, trackColor = Surf2, drawStopIndicator = {})
+            if (j.state == Job.RUN || j.state == Job.PAUSED || j.state == Job.Q) LinearProgressIndicator(progress = { j.progress }, modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp).height(if (Film) 14.dp else 6.dp).clip(RoundedCornerShape(3.dp)), color = Accent, trackColor = Surf2, drawStopIndicator = {})
             if (j.state == Job.RUN) Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("%${(j.progress * 100).toInt()}", fontWeight = FontWeight.Bold, fontSize = 12.sp, maxLines = 1, softWrap = false)
                 Text(if (j.totalBytes > 0) " · ${mbOf(j.gotBytes)}/${if (j.totalExact) "" else "≈"}${mbOf(j.totalBytes)} MB" else "", color = Muted, fontSize = 12.sp,
@@ -454,7 +457,7 @@ private fun JobRow(j: Job, compact: Boolean = false) {
             Job.RUN, Job.Q, Job.WAIT -> { RoundBtn(Icons.Filled.Pause, "Duraklat") { Dl.pause(j) }; JobMenu(j) }
             Job.PAUSED -> { RoundBtn(Icons.Filled.PlayArrow, "Devam") { Dl.resume(j) }; JobMenu(j) }
             Job.ERR, Job.CANCEL -> { IconButton(onClick = { Dl.resume(j) }) { Icon(Icons.Filled.Refresh, "Tekrar dene", tint = Accent) }; if (!compact) IconButton(onClick = { Dl.remove(j) }) { Icon(Icons.Filled.Delete, "Kaldır", tint = Muted) } }
-            Job.DONE, Job.SKIP -> j.file?.let { f -> Text(if (isAudioName(f)) "Çal" else "İzle", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp,
+            Job.DONE, Job.SKIP -> j.file?.let { f -> Text(if (isAudioName(f)) "Çal" else "İzle", color = OnAcc, fontWeight = FontWeight.Bold, fontSize = 13.sp,
                 modifier = Modifier.clip(CircleShape).background(Accent).clickable { playKeys(ctx, listOf(f)) }.padding(horizontal = 14.dp, vertical = 8.dp)) }
                 ?: Icon(Icons.Filled.CheckCircle, null, tint = OK, modifier = Modifier.padding(8.dp))
             else -> Icon(Icons.Filled.Done, null, tint = Muted, modifier = Modifier.padding(8.dp))
@@ -494,7 +497,7 @@ private fun GroupCard(g: DlGroup) {
     val failed = js.count { it.state == Job.ERR }
     val run = js.firstOrNull { it.state == Job.RUN }
     val prog = if (js.isEmpty()) 0f else (js.sumOf { (if (it.state == Job.DONE || it.state == Job.SKIP) 1f else it.progress).toDouble() } / js.size).toFloat()
-    Column(Modifier.fillMaxWidth().padding(vertical = 5.dp).clip(RoundedCornerShape(20.dp)).background(Surf)) {
+    Column(Modifier.fillMaxWidth().padding(vertical = 5.dp).clip(RoundedCornerShape(Rad)).background(Surf)) {
         Row(Modifier.fillMaxWidth().clickable { open = !open }.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
             SourceBadge(if (g.audio) Icons.Filled.QueueMusic else Icons.Filled.VideoLibrary, Accent)
             Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {

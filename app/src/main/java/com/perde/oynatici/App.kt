@@ -18,6 +18,10 @@ class App : Application(), SingletonImageLoader.Factory {
             Prefs.uiStyle = UiStyle.ALL.lastIndex; Prefs.accent = -1
             Prefs.sp.edit().putBoolean("k3style", true).apply()
         }
+        if (!Prefs.sp.getBoolean("k4style", false)) {   // 4.0: film şeridi görünümü bir kez seçilir, Tema'dan değişir
+            Prefs.uiStyle = UiStyle.ALL.lastIndex; Prefs.accent = -1; Prefs.amoled = false
+            Prefs.sp.edit().putBoolean("k4style", true).apply()
+        }
         ThemeState.load()
         Report.init(this)
         ListenLog.init(this)

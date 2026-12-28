@@ -76,7 +76,7 @@ object K3 {
     val Violet = Color(0xFFA78BFA)
     val Pink = Color(0xFFF472B6)
     val Paper = Color(0xFFF4F1FF)
-    val Inter = FontFamily(Font(R.font.inter, FontWeight.Normal), Font(R.font.inter, FontWeight.Medium), Font(R.font.inter, FontWeight.Bold))
+    val Inter = Yazi4.Govde
     val grad get() = Brush.linearGradient(listOf(Violet, Pink))
 
     // ---- ayarlar ----

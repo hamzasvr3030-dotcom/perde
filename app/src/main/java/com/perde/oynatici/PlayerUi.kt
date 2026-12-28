@@ -104,6 +104,10 @@ fun PlayerScreen(a: PlayerActivity) {
         val W = constraints.maxWidth.toFloat()
         val H = constraints.maxHeight.toFloat()
         val (bw, bh) = videoBox(ui, W, H)
+        // Kadraj 4, dikey tutuş: denetimler altta film şeridi panelinde, görüntü panelin üstünde ortalanır
+        val dik = Film && H > W * 1.25f && !ui.inPip && !ui.casting
+        val panel = dik && ui.showControls && !ui.locked && ui.countdown == null
+        val kay by androidx.compose.animation.core.animateFloatAsState(if (panel && bh < H - with(density) { 380.dp.toPx() }) -with(density) { 190.dp.toPx() } else 0f, androidx.compose.animation.core.tween(if (Prefs.hareket) 280 else 0), label = "kay")
 
         if (!ui.casting) {
             AndroidView(
@@ -119,7 +123,7 @@ fun PlayerScreen(a: PlayerActivity) {
                     }
                 },
                 modifier = Modifier.align(Alignment.Center)
-                    .offset { IntOffset(ui.pan.x.roundToInt(), ui.pan.y.roundToInt()) }
+                    .offset { IntOffset(ui.pan.x.roundToInt(), (ui.pan.y + kay).roundToInt()) }
                     .requiredSize(with(density) { bw.toDp() }, with(density) { bh.toDp() })
             )
         } else CastPanel(a)
@@ -138,7 +142,7 @@ fun PlayerScreen(a: PlayerActivity) {
                 sv.setFractionalTextSize(SubtitleView.DEFAULT_TEXT_SIZE_FRACTION * Prefs.subScale)
                 sv.setApplyEmbeddedFontSizes(false)
             },
-            modifier = Modifier.fillMaxSize().padding(bottom = (if (ui.showControls && !ui.inPip) 120.dp else 8.dp) + (subLift * 4).dp)
+            modifier = Modifier.fillMaxSize().padding(bottom = (if (panel) 392.dp else if (ui.showControls && !ui.inPip) 120.dp else 8.dp) + (subLift * 4).dp)
         )
         DualSubOverlay(a, Modifier.align(Alignment.TopCenter).padding(top = if (ui.showControls) 76.dp else 28.dp))
 
@@ -150,7 +154,7 @@ fun PlayerScreen(a: PlayerActivity) {
 
         ui.ind?.let { if (it.kind == "fast") FastPill(Modifier.align(Alignment.TopCenter)) else IndicatorView(it, if (it.kind == "seek") ui.thumb else null, Modifier.align(Alignment.Center)) }
 
-        AnimatedVisibility(ui.showControls && !ui.locked && !ui.inPip && ui.countdown == null, enter = fadeIn(), exit = fadeOut()) { Controls(a) }
+        AnimatedVisibility(ui.showControls && !ui.locked && !ui.inPip && ui.countdown == null, enter = fadeIn(), exit = fadeOut()) { if (dik) DikDenetim(a) else Controls(a) }
 
         if (ui.locked && !ui.inPip) LockOverlay(a)
 
@@ -413,7 +417,7 @@ private fun LockOverlay(a: PlayerActivity) {
 }
 
 @Composable
-private fun CastPanel(a: PlayerActivity) {
+internal fun CastPanel(a: PlayerActivity) {
     Column(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(AccentDeep, Color.Black))),
         verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
         Icon(Icons.Filled.CastConnected, null, tint = Accent, modifier = Modifier.size(72.dp))
@@ -427,7 +431,7 @@ private fun CastPanel(a: PlayerActivity) {
 
 // ---------------- kontroller ----------------
 @Composable
-private fun CastButton() {
+internal fun CastButton() {
     AndroidView(factory = { ctx ->
         MediaRouteButton(ContextThemeWrapper(ctx, androidx.appcompat.R.style.Theme_AppCompat)).also {
             try { CastButtonFactory.setUpMediaRouteButton(ctx.applicationContext, it) } catch (_: Throwable) { }
@@ -436,7 +440,7 @@ private fun CastButton() {
 }
 
 @Composable
-private fun PillText(text: String, active: Boolean, onClick: () -> Unit) {
+internal fun PillText(text: String, active: Boolean, onClick: () -> Unit) {
     val view = LocalView.current
     Box(Modifier.height(36.dp).clip(CircleShape)
         .background(if (active) Accent.copy(alpha = 0.3f) else Color.White.copy(alpha = 0.12f))
@@ -447,7 +451,7 @@ private fun PillText(text: String, active: Boolean, onClick: () -> Unit) {
 }
 
 @Composable
-private fun BigPlay(playing: Boolean, onClick: () -> Unit) {
+internal fun BigPlay(playing: Boolean, onClick: () -> Unit) {
     val view = LocalView.current
     // seçili stilin oynat düğmesi (Mavi Gece: eski görünüm)
     val k = ThemeState.style.play.btn
@@ -532,7 +536,7 @@ private fun Controls(a: PlayerActivity) {
 }
 
 @Composable
-private fun SeekBar(a: PlayerActivity) {
+internal fun SeekBar(a: PlayerActivity) {
     val ui = a.ui
     var drag by remember { mutableStateOf<Float?>(null) }
     val frac = if (ui.dur > 0) (ui.pos.toFloat() / ui.dur).coerceIn(0f, 1f) else 0f

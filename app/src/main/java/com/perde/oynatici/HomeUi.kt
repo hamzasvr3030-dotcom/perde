@@ -72,8 +72,8 @@ fun Page(title: String, back: (() -> Unit)?, actions: @Composable RowScope.() ->
                 .padding(start = if (back != null) 4.dp else 18.dp, top = 10.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (back != null) IconButton(onClick = back) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Geri") }
                 Text(title, Modifier.weight(1f).padding(start = if (back != null) 4.dp else 0.dp), maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    fontWeight = FontWeight(st.titleWeight), letterSpacing = (-0.5).sp,
-                    fontSize = if (back != null) 26.sp else (st.titleSize.takeIf { it > 0 } ?: 34).sp)
+                    fontWeight = FontWeight(st.titleWeight), fontFamily = Yazi4.Baslik,
+                    fontSize = if (back != null) 32.sp else (st.titleSize.takeIf { it > 0 } ?: 34).sp)
                 ActionPill(actions)
             }
         }
@@ -94,7 +94,7 @@ fun Empty(icon: ImageVector, text: String) {
 @Composable
 fun SectionHeader(t: String, action: String? = null, onAction: () -> Unit = {}) {
     Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 18.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(t, fontSize = 21.sp, fontWeight = FontWeight.Black, modifier = Modifier.weight(1f))
+        Text(t, fontSize = 28.sp, fontFamily = Yazi4.Baslik, fontWeight = FontWeight.ExtraBold, modifier = Modifier.weight(1f))
         if (action != null) TextButton(onClick = onAction) { Text(action, color = Accent, fontWeight = FontWeight.SemiBold) }
     }
 }
@@ -126,7 +126,8 @@ fun GridToggle(onChange: () -> Unit) {
 @Composable
 fun Thumb(v: Video, modifier: Modifier, showNew: Boolean = true) {
     val ctx = LocalContext.current
-    Box(modifier.clip(RoundedCornerShape(12.dp)).background(Surf2)) {
+    Box(modifier.clip(RoundedCornerShape(if (Film) 4.dp else 12.dp)).background(Surf2)) {
+        if (Film) Afis(v.title, Modifier.fillMaxSize())
         AsyncImage(
             model = remember(v.uri) { ImageRequest.Builder(ctx).data(v.uri).videoFramePercent(0.1).build() },
             contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize()
@@ -191,104 +192,6 @@ fun playKeys(ctx: Context, keys: List<String>, index: Int = 0) {
     PlayerActivity.openKeys(ctx, keys, keys.map { Library.titleOf(ctx, it) }, index)
 }
 
-// ---------------- ana sayfa ----------------
-@Composable
-fun HomeScreen(vm: LibVM, go: (Route) -> Unit) {
-    val ctx = LocalContext.current
-    var ver by remember { mutableIntStateOf(0) }
-    var folderSel by remember { mutableStateOf<Folder?>(null) }
-    var videoSel by remember { mutableStateOf<Video?>(null) }
-    var metaFor by remember { mutableStateOf<Video?>(null) }
-    Scaffold(containerColor = Bg, contentWindowInsets = WindowInsets(0, 0, 0, 0), topBar = {
-        BigHeader("Videolar", kasa.sdk.rememberUserName()?.let { "Merhaba, $it" }) {
-            IconButton(onClick = { go(Route.Search) }) { Icon(Icons.Filled.Search, "Ara") }
-            SortButton { ver++ }
-        }
-    }) { pad ->
-        val folders = remember(vm.videos, ver, vm.ver) { Library.sortFolders(Library.folders(vm.videos)) }
-        val recent = remember(vm.videos, vm.ver) { vm.videos.filter { Prefs.playedAt(it.key) > 0 }.sortedByDescending { Prefs.playedAt(it.key) }.take(12) }
-        val newest = remember(vm.videos, vm.ver) { vm.videos.sortedByDescending { it.dateAdded }.take(15) }
-        val favs = remember(vm.videos, vm.ver) { val f = Favs.all(); vm.videos.filter { it.key in f } }
-        val lists = remember(vm.ver) { Playlists.videos() }
-        Box(Modifier.padding(pad).fillMaxSize()) {
-            if (vm.videos.isEmpty()) {
-                if (vm.loading) CircularProgressIndicator(Modifier.align(Alignment.Center), color = Accent)
-                else Empty(Icons.Filled.VideoLibrary, "Telefonda video bulunamadı.\nAğ sekmesindeki Wi-Fi aktarım ile bilgisayardan video gönderebilirsin.")
-            } else LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
-                item { LaterCard(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) }
-                item { StorageCard(vm, go) }
-                item { LowSpaceCard(vm, go) }
-                item {
-                    val sc = remember(vm.videos, vm.ver) { Series.shows(vm.videos).size to Series.films(vm.videos).size }
-                    if (sc.first + sc.second > 0) Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp).clip(RoundedCornerShape(Rad))
-                        .background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(Accent.copy(alpha = 0.25f), Color(0xFFF472B6).copy(alpha = 0.18f))))
-                        .clickable { go(Route.SeriesR) }.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Filled.Tv, null, tint = Accent)
-                        Column(Modifier.weight(1f).padding(start = 12.dp)) {
-                            Text("Diziler ve filmler", fontWeight = FontWeight.Bold)
-                            Text("${sc.first} dizi · ${sc.second} film", color = Muted, fontSize = 13.sp)
-                        }
-                        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = Accent)
-                    }
-                }
-                if (recent.isNotEmpty()) {
-                    item { SectionHeader("İzlemeye devam et", "Geçmiş") { go(Route.ListenHistR) } }
-                    item {
-                        LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            items(recent, key = { it.key }) { v -> ContinueCard(v) { openInFolder(ctx, vm, v) } }
-                        }
-                    }
-                }
-                item { SectionHeader("Son eklenenler") }
-                item {
-                    LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        items(newest, key = { it.key }) { v ->
-                            Column(Modifier.width(168.dp).combinedClickable(onClick = { openInFolder(ctx, vm, v) }, onLongClick = { videoSel = v })) {
-                                Thumb(v, Modifier.fillMaxWidth().aspectRatio(16 / 9f))
-                                Text(v.title, maxLines = 2, overflow = TextOverflow.Ellipsis, fontSize = 14.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(top = 6.dp))
-                                Text("${File(v.folder).name} · ${fmtSize(v.size)}", maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 12.sp, color = Muted)
-                            }
-                        }
-                    }
-                }
-                if (favs.isNotEmpty()) {
-                    item { SectionHeader("Favoriler", "Tümü") { go(Route.Favorites) } }
-                    item {
-                        LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            items(favs, key = { it.key }) { v ->
-                                Column(Modifier.width(150.dp).clickable { PlayerActivity.open(ctx, favs, favs.indexOf(v)) }) {
-                                    Thumb(v, Modifier.fillMaxWidth().aspectRatio(16 / 9f))
-                                    Text(v.title, maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 13.sp, modifier = Modifier.padding(top = 5.dp))
-                                }
-                            }
-                        }
-                    }
-                }
-                item { SectionHeader("Listeler", "Tümü") { PlNew.music = false; go(Route.Playlists) } }
-                item {
-                    LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        item { AssistChip(onClick = { go(Route.Favorites) }, label = { Text("Favoriler") }, leadingIcon = { Icon(Icons.Filled.Favorite, null, tint = Color(0xFFFF5C7A)) }) }
-                        items(lists, key = { it.id }) { p ->
-                            AssistChip(onClick = { go(Route.PlaylistR(p.id)) }, label = { Text("${p.name} (${p.items.size})") }, leadingIcon = { Icon(Icons.AutoMirrored.Filled.PlaylistPlay, null) })
-                        }
-                        item { AssistChip(onClick = { PlNew.music = false; go(Route.Playlists) }, label = { Text("Yeni liste") }, leadingIcon = { Icon(Icons.Filled.Add, null) }) }
-                    }
-                }
-                item { SectionHeader("Klasörler (${folders.size})") }
-                items(folders.chunked(2)) { row ->
-                    Row(Modifier.padding(horizontal = 16.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        row.forEach { f -> Box(Modifier.weight(1f)) { FolderTile(f, { go(Route.Videos(f.path)) }, { folderSel = f }) } }
-                        if (row.size == 1) Spacer(Modifier.weight(1f))
-                    }
-                }
-            }
-        }
-    }
-    folderSel?.let { f -> FolderActions(f, vm, { folderSel = null }) { go(Route.Videos(f.path)) } }
-    videoSel?.let { v -> VideoActions(v, vm, { videoSel = null }) { openInFolder(ctx, vm, v) } }
-    metaFor?.let { v -> MetaSheet(v) { metaFor = null } }
-}
-
 @Composable
 fun MetaSheet(v: Video, dismiss: () -> Unit) {
     val ctx = LocalContext.current
@@ -299,7 +202,7 @@ fun MetaSheet(v: Video, dismiss: () -> Unit) {
     }
 }
 
-private fun openInFolder(ctx: Context, vm: LibVM, v: Video) {
+internal fun openInFolder(ctx: Context, vm: LibVM, v: Video) {
     val list = Library.sort(vm.videos.filter { it.folder == v.folder })
     PlayerActivity.open(ctx, list, list.indexOf(v).coerceAtLeast(0))
 }
@@ -365,7 +268,7 @@ fun ActionItem(icon: ImageVector, t: String, color: Color = Color.Unspecified, o
         modifier = Modifier.clickable(onClick = onClick), colors = ListItemDefaults.colors(containerColor = Color.Transparent))
 
 @Composable
-private fun FolderActions(f: Folder, vm: LibVM, dismiss: () -> Unit, open: () -> Unit) {
+internal fun FolderActions(f: Folder, vm: LibVM, dismiss: () -> Unit, open: () -> Unit) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     var dialog by remember { mutableIntStateOf(0) }
@@ -820,7 +723,7 @@ fun PlaylistScreen(vm: LibVM, id: Long, back: () -> Unit) {
 
 // ---------------- yeni ana sayfa parçaları ----------------
 @Composable
-private fun StorageCard(vm: LibVM, go: (Route) -> Unit) {
+internal fun StorageCard(vm: LibVM, go: (Route) -> Unit) {
     val total = remember(vm.videos) { vm.videos.sumOf { it.size } }
     val use = remember(vm.ver, vm.videos) { storageUse() }
     Row(Modifier.padding(horizontal = 16.dp, vertical = 6.dp).fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Surf).padding(14.dp),
@@ -854,13 +757,13 @@ private fun ContinueCard(v: Video, onClick: () -> Unit) {
 }
 
 @Composable
-private fun FolderTile(f: Folder, onClick: () -> Unit, onLong: () -> Unit) {
+internal fun FolderTile(f: Folder, onClick: () -> Unit, onLong: () -> Unit) {
     val newCount = f.videos.count { it.isNew }
     val (done, frac) = folderProgress(f.videos)
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Surf).combinedClickable(onClick = onClick, onLongClick = onLong).padding(10.dp)) {
         Box {
             Thumb(f.videos.maxBy { it.dateAdded }.copy(duration = 0), Modifier.fillMaxWidth().aspectRatio(16 / 10f), showNew = false)
-            if (newCount > 0) Text("$newCount YENİ", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Black,
+            if (newCount > 0) Text("$newCount YENİ", color = OnAcc, fontSize = 10.sp, fontWeight = FontWeight.Black,
                 modifier = Modifier.align(Alignment.TopStart).padding(6.dp).clip(CircleShape).background(Accent).padding(horizontal = 7.dp, vertical = 2.dp))
             if (f.pinned) Icon(Icons.Filled.PushPin, null, tint = Color.White, modifier = Modifier.align(Alignment.TopEnd).padding(6.dp).size(16.dp))
         }

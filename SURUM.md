@@ -1,2 +1,6 @@
-- Yeni logo: film şeridi
-- Arama ve favorilerde Seçenekler menüsü açılıyor
+- Baştan yeni arayüz: film şeridi. Eski görünümler Tema'da duruyor
+- Dört sekme: Film, Müzik, İndir, Kitaplık. Ağ ve bütün ayarlar Kitaplık'ta
+- Son eklenenlerde çoklu seçim: oynat, favori, listeye ekle, paylaş, gizle, sil
+- Müzikte dönen plak, dikey videoda alt denetim paneli
+- Ders videoları ayrı köşede toplanır
+- Açılış animasyonu ve üç yeni widget: devam et, iniyor, bağlantıyı indir

@@ -3,4 +3,7 @@
     <string name="widget_desc">Kaldığın videoya devam et, müziği kontrol et</string>
     <string name="widget_music_desc">Müzik çalar: kapak, şarkı ve kontroller</string>
     <string name="widget_recent_desc">Son eklenen 4 video</string>
+    <string name="w4_devam_info">Kaldığın videoya bir dokunuşla dön</string>
+    <string name="w4_iner_info">İnen dosyanın yüzdesi</string>
+    <string name="w4_bag_info">Kopyaladığın bağlantıyı indirir</string>
 </resources>

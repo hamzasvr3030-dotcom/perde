@@ -14,11 +14,11 @@
             <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
                 android:layout_marginStart="12dp" android:orientation="vertical">
                 <TextView android:id="@+id/mw_title" android:layout_width="match_parent" android:layout_height="wrap_content"
-                    android:singleLine="true" android:ellipsize="end" android:textColor="#FFFFFF" android:textSize="17sp" android:textStyle="bold" android:text="Kadraj" />
+                    android:singleLine="true" android:ellipsize="end" android:textColor="#FFF6F0E6" android:textSize="17sp" android:textStyle="bold" android:text="Kadraj" />
                 <TextView android:id="@+id/mw_artist" android:layout_width="match_parent" android:layout_height="wrap_content"
-                    android:singleLine="true" android:ellipsize="end" android:textColor="#CCFFFFFF" android:textSize="13sp" />
+                    android:singleLine="true" android:ellipsize="end" android:textColor="#FFCFC2B2" android:textSize="13sp" />
                 <TextView android:id="@+id/mw_next_t" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="3dp"
-                    android:singleLine="true" android:ellipsize="end" android:textColor="#99FFFFFF" android:textSize="11sp" />
+                    android:singleLine="true" android:ellipsize="end" android:textColor="#FFCFC2B2" android:textSize="13sp" />
             </LinearLayout>
             <ImageButton android:id="@+id/mw_fav" android:layout_width="40dp" android:layout_height="40dp"
                 android:background="@android:color/transparent" android:src="@drawable/ic_heart" android:contentDescription="Favori" />

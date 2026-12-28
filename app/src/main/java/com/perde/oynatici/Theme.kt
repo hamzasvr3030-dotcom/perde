@@ -109,6 +109,8 @@ data class UiStyle(
                 grad = listOf(0xFF151536, 0xFF030308, 0xFF031A24), radius = 22, floatNav = true, play = PlayLook(art = 3, bg = 1, btn = 4, seek = 3, center = true), btn2 = 0xFF22D3EE),
             UiStyle("Kadraj 3.0", "Gece moru, lavanta-pembe geçiş, Inter yazı", true, 0xFF07060B, 0xFF13111B, 0xFF1E1A2B, 0xFFF4F1FF, 0xFFA9A2C2, 0xFFA78BFA,
                 grad = listOf(0xFF171128, 0xFF07060B, 0xFF1F0D1C), radius = 22, titleWeight = 800, floatNav = true, play = PlayLook(art = 3, bg = 1, btn = 4, seek = 3, center = true), btn2 = 0xFFF472B6),
+            UiStyle("Film şeridi", "Kadraj 4: sinema siyahı, kehribar, dönen plak", true, 0xFF17120F, 0xFF2E2520, 0xFF3A2F29, 0xFFF6F0E6, 0xFFCFC2B2, 0xFFFFB31A,
+                radius = 8, titleWeight = 800, titleSize = 48, play = PlayLook(art = 4, bg = 2, btn = 1, seek = 1)),
         )
     }
 }
@@ -128,7 +130,11 @@ val NpFg: Color get() = if (St.play.bg == 3) Ink else Color.White
 /** GlassButton içindeki simge rengi (açık zeminli oynatıcıda koyu) */
 val LocalGlassFg = androidx.compose.runtime.staticCompositionLocalOf { Color.White }
 val Dark: Boolean get() = St.dark
-val Accent: Color get() = ThemeState.dyn ?: ThemeState.ACCENTS.getOrNull(ThemeState.accentIdx)?.let { Color(it.first) } ?: ThemeState.eco ?: Color(St.accent)
+val Accent: Color get() = ThemeState.dyn ?: ThemeState.ACCENTS.getOrNull(ThemeState.accentIdx)?.let { Color(it.first) } ?: ThemeState.eco?.takeIf { !Film } ?: Color(St.accent)
+/** Kadraj 4 stili seçili mi? */
+val Film: Boolean get() = St.name == "Film şeridi"
+/** Vurgu rengi üstündeki yazı. */
+val OnAcc: Color get() = if (Accent.luminance() > 0.42f) Color(0xFF17120F) else Color.White
 val AccentSoft: Color get() = lerp(Accent, if (Dark) Color.White else Color.Black, 0.45f)
 val AccentDeep: Color get() = if (Dark) lerp(Accent, Color.Black, 0.78f) else lerp(Accent, Color.White, 0.82f)
 private val oled get() = ThemeState.amoled && St.dark

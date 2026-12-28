@@ -15,6 +15,7 @@ object Prefs {
     var accent by IntP("accent", -1)
     var amoled by BoolP("amoled", false)
     var uiStyle by IntP("uiStyle", 0)
+    var hareket by BoolP("hareket", true)   // hareketli arayüz
     var haptics by BoolP("haptic", true)
 
     // Kütüphane

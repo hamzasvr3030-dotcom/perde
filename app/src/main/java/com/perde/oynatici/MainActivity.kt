@@ -72,6 +72,9 @@ import kotlinx.coroutines.withContext
 
 sealed interface Route {
     data object Home : Route
+    data object Kitaplik : Route
+    data object Ayar4 : Route
+    data object Dersler : Route
     data class Videos(val folder: String) : Route
     data object Search : Route
     data object Favorites : Route
@@ -142,10 +145,12 @@ class LibVM(app: Application) : AndroidViewModel(app) {
             }
             videos = v; songs = s
             loading = false; ver++
-            RecentWidget.refresh(getApplication())
+            RecentWidget.refresh(getApplication()); DevamWidget.yenile(getApplication())
         }
     }
     fun bump() { ver++ }
+    /** Ekran değişince iptal olmayan işler. */
+    fun is4() = viewModelScope
 }
 
 fun hasStorage(ctx: Context): Boolean =
@@ -167,6 +172,7 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         handleExtras(intent)
+        if (intent.extras != null && !intent.extras!!.isEmpty) Acildi.bitti = true   // kısayol ve widget doğrudan açılır
         setContent { PerdeTheme { MainApp() } }
         controller = MediaController.Builder(this, SessionToken(this, ComponentName(this, PlaybackService::class.java))).buildAsync()
         Thread { try { Trash.purge(this) } catch (_: Exception) { } }.start()
@@ -182,7 +188,7 @@ class MainActivity : AppCompatActivity() {
         if (i.action == Intent.ACTION_SEND) Web.extractUrl(i.getStringExtra(Intent.EXTRA_TEXT))?.let { AppState.sharedUrl = it; AppState.openNet++ }
         if (i.getBooleanExtra("openDownloads", false)) AppState.openNet++
         if (i.getBooleanExtra("openSend", false)) AppState.openSend = true
-        i.getIntExtra("tab", -1).takeIf { it in 0..4 }?.let { AppState.tab = it; AppState.showNow = false }
+        i.getIntExtra("tab", -1).takeIf { it in 0..4 }?.let { AppState.tab = it.coerceAtMost(3); AppState.showNow = false }
         if (i.getBooleanExtra("fromClipTile", false)) AppState.forceClip = true
         i.getStringExtra("playFile")?.let { AppState.playFile = it }
         i.getStringExtra("shortcut")?.let { if (it == "paste") AppState.forceClip = true else AppState.shortcut = it }
@@ -257,6 +263,7 @@ fun MainApp() {
     Surface(color = Bg, modifier = Modifier.fillMaxSize()) {
         if (!granted) PermissionScreen { granted = hasStorage(ctx); if (granted) vm.reload() }
         else Shell(vm)
+        if (!Acildi.bitti) AcilisEkrani()
     }
     AppState.update?.let { UpdateDialog(it) { AppState.update = null } }
     AppState.clipUrl?.let { u -> ClipDialog(u) }
@@ -269,7 +276,7 @@ fun MainApp() {
 private fun Shell(vm: LibVM) {
     val stacks = remember {
         listOf(mutableStateListOf<Route>(Route.Home), mutableStateListOf<Route>(Route.Music), mutableStateListOf<Route>(Route.DlTab),
-            mutableStateListOf<Route>(Route.Net), mutableStateListOf<Route>(Route.More))
+            mutableStateListOf<Route>(Route.Kitaplik))
     }
     val tab = AppState.tab
     val stack = stacks[tab]
@@ -295,7 +302,6 @@ private fun Shell(vm: LibVM) {
             else -> AppState.tab = 0
         }
     }
-    val floatNav = ThemeState.style.floatNav
     Scaffold(
         modifier = Modifier.background(BgBrush),
         containerColor = Color.Transparent,
@@ -303,35 +309,16 @@ private fun Shell(vm: LibVM) {
         bottomBar = {
             Column {
                 MiniPlayer { AppState.showNow = true }
-                NavigationBar(containerColor = if (floatNav) Color.Transparent else Surf, tonalElevation = 0.dp,
-                    modifier = if (floatNav) Modifier.background(Bg).padding(horizontal = 12.dp).padding(bottom = 10.dp)
-                        .clip(androidx.compose.foundation.shape.RoundedCornerShape(Rad + 4.dp)).background(Surf) else Modifier) {
-                    listOf(
-                        Triple("Videolar", Icons.Filled.SmartDisplay, Icons.Outlined.SmartDisplay),
-                        Triple("Müzik", Icons.Filled.MusicNote, Icons.Outlined.MusicNote),
-                        Triple("İndir", Icons.Filled.Download, Icons.Outlined.Download),
-                        Triple("Ağ", Icons.Filled.Language, Icons.Outlined.Language),
-                        Triple("Daha fazla", Icons.Filled.MoreHoriz, Icons.Outlined.MoreHoriz)
-                    ).forEachIndexed { i, (label, on, off) ->
-                        NavigationBarItem(
-                            selected = tab == i,
-                            onClick = { if (tab == i) { while (stack.size > 1) stack.removeAt(stack.lastIndex) } else AppState.tab = i },
-                            icon = {
-                                if (i == 2 && Dl.activeCount > 0) BadgedBox(badge = { Badge(containerColor = Accent) { Text("${Dl.activeCount}", color = Color(0xFF14100E)) } }) { Icon(if (tab == i) on else off, label) }
-                                else Icon(if (tab == i) on else off, label)
-                            },
-                            label = { Text(label, maxLines = 1, fontSize = 11.sp, fontWeight = if (tab == i) FontWeight.Bold else FontWeight.Medium) },
-                            colors = NavigationBarItemDefaults.colors(selectedIconColor = Color.White, indicatorColor = Accent, selectedTextColor = Ink,
-                                unselectedIconColor = Muted, unselectedTextColor = Muted)
-                        )
-                    }
-                }
+                AltCubuk(tab) { i -> if (tab == i) { while (stack.size > 1) stack.removeAt(stack.lastIndex) } else AppState.tab = i }
             }
         }
     ) { pad ->
         Box(Modifier.padding(pad).fillMaxSize()) {
             when (val r = stack.last()) {
-                Route.Home -> HomeScreen(vm, go)
+                Route.Home -> FilmEkrani(vm, go)
+                Route.Kitaplik -> KitaplikEkrani(vm, go)
+                Route.Ayar4 -> AyarEkrani(vm, go, back)
+                Route.Dersler -> DerslerEkrani(vm, back)
                 is Route.Videos -> VideosScreen(vm, r.folder, back)
                 Route.Search -> SearchScreen(vm, back)
                 Route.Favorites -> FavoritesScreen(vm, back)
@@ -342,7 +329,7 @@ private fun Shell(vm: LibVM) {
                 is Route.ArtistR -> ArtistScreen(vm, r.name, go, back)
                 is Route.MusicFolder -> MusicFolderScreen(vm, r.path, back)
                 Route.MusicSearch -> MusicSearchScreen(vm, back)
-                Route.Net -> NetScreen(go)
+                Route.Net -> NetScreen(go, back)
                 Route.DlTab -> DownloadScreen(go)
                 Route.DlHistory -> DlHistoryScreen(back)
                 is Route.SmartList -> SmartListScreen(vm, r.type, back)
@@ -359,7 +346,7 @@ private fun Shell(vm: LibVM) {
                 Route.Transfer -> TransferScreen(back)
                 Route.YayinR -> YayinScreen(go, back)
                 Route.SendR -> SendScreen(vm, back)
-                Route.More -> MoreScreen(vm, go)
+                Route.More -> MoreScreen(vm, go, back)
                 Route.Private -> PrivateScreen(vm, back)
                 Route.TrashR -> TrashScreen(vm, back)
                 Route.StatsR -> StatsScreen(vm, back)

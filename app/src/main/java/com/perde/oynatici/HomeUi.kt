@@ -657,6 +657,7 @@ fun VideosScreen(vm: LibVM, folder: String, back: () -> Unit) {
 fun SearchScreen(vm: LibVM, back: () -> Unit) {
     val ctx = LocalContext.current
     var q by remember { mutableStateOf("") }
+    var sel by remember { mutableStateOf<Video?>(null) }
     val res = remember(q, vm.videos) {
         val s = q.trim().lowercase(TR)
         if (s.isEmpty()) emptyList() else Library.sort(vm.videos.filter { it.title.lowercase(TR).contains(s) })
@@ -670,16 +671,18 @@ fun SearchScreen(vm: LibVM, back: () -> Unit) {
         Box(Modifier.weight(1f)) {
             if (q.isNotBlank() && res.isEmpty()) Empty(Icons.Filled.SearchOff, "\"$q\" için sonuç yok.")
             else LazyColumn {
-                itemsIndexed(res, key = { _, v -> v.path }) { i, v -> VideoRow(v, false, false, { PlayerActivity.open(ctx, res, i) }, {}, {}) }
+                itemsIndexed(res, key = { _, v -> v.path }) { i, v -> VideoRow(v, false, false, { PlayerActivity.open(ctx, res, i) }, { sel = v }, { sel = v }) }
             }
         }
     }
+    sel?.let { v -> VideoActions(v, vm, { sel = null }) { PlayerActivity.open(ctx, res, res.indexOf(v).coerceAtLeast(0)) } }
 }
 
 // ---------------- favoriler ve listeler ----------------
 @Composable
 fun FavoritesScreen(vm: LibVM, back: () -> Unit) {
     val ctx = LocalContext.current
+    var sel by remember { mutableStateOf<Video?>(null) }
     val favs = remember(vm.ver) { Favs.all() }
     val videos = remember(vm.videos, favs) { vm.videos.filter { it.key in favs } }
     val songs = remember(vm.songs, favs) { vm.songs.filter { it.key in favs } }
@@ -688,7 +691,7 @@ fun FavoritesScreen(vm: LibVM, back: () -> Unit) {
         else LazyColumn(contentPadding = PaddingValues(bottom = 24.dp)) {
             if (videos.isNotEmpty()) {
                 item { SectionHeader("Videolar (${videos.size})", "Oynat") { PlayerActivity.open(ctx, videos, 0) } }
-                itemsIndexed(videos, key = { _, v -> "v" + v.key }) { i, v -> VideoRow(v, false, false, { PlayerActivity.open(ctx, videos, i) }, {}, { Favs.toggle(v.key); vm.bump() }) }
+                itemsIndexed(videos, key = { _, v -> "v" + v.key }) { i, v -> VideoRow(v, false, false, { PlayerActivity.open(ctx, videos, i) }, { sel = v }, { sel = v }) }
             }
             if (songs.isNotEmpty()) {
                 item { SectionHeader("Şarkılar (${songs.size})", "Çal") { Engine.playSongs(ctx, songs, 0); AppState.showNow = true } }
@@ -696,6 +699,7 @@ fun FavoritesScreen(vm: LibVM, back: () -> Unit) {
             }
         }
     }
+    sel?.let { v -> VideoActions(v, vm, { sel = null }) { PlayerActivity.open(ctx, videos, videos.indexOf(v).coerceAtLeast(0)) } }
 }
 
 @Composable

@@ -82,7 +82,7 @@ import java.io.File
 import java.util.Locale
 import com.google.android.gms.cast.MediaMetadata as CastMeta
 
-enum class Sheet { IMAGE, SUBS, AUDIO, SPEED, MORE, SLEEP, EQ, INFO, CLIP, CHAPTERS, BOOKMARKS, ONLINE, PLAYLIST, DOWNLOAD, META, INTRO, WORDS }
+enum class Sheet { IMAGE, SUBS, AUDIO, SPEED, MORE, SLEEP, EQ, INFO, CLIP, CHAPTERS, BOOKMARKS, ONLINE, PLAYLIST, DOWNLOAD, META, INTRO, WORDS, BIRLIKTE, SAHNE }
 
 data class Ind(val kind: String, val text: String, val level: Float? = null)
 
@@ -469,7 +469,8 @@ class PlayerActivity : AppCompatActivity() {
 
     private fun savedPos(key: String): Long {
         if (isAudioName(key) && !Prefs.resumeMusic) return 0   // şarkı burada açılsa da baştan başlar
-        val p = Prefs.pos(key); val d = Prefs.dur(key)
+        if (Birlikte.acik) return 0   // yeri oda belirler
+        val p = Uyku.yer(key, Prefs.pos(key)); val d = Prefs.dur(key)
         return if (p > 3000 && (d <= 0 || p < d - 5000)) p else 0
     }
 
@@ -742,7 +743,10 @@ class PlayerActivity : AppCompatActivity() {
         ui.abA = Engine.abA; ui.abB = Engine.abB
     }
 
+    override fun onUserInteraction() { super.onUserInteraction(); Uyku.dokun() }
+
     fun setSleep(min: Int) {
+        Uyku.soru = false
         Engine.sleepAt = 0; Engine.sleepEnd = false
         when {
             min > 0 -> { Engine.sleepAt = SystemClock.elapsedRealtime() + min * 60_000L; toast("$min dakika sonra durdurulacak") }
@@ -761,7 +765,7 @@ class PlayerActivity : AppCompatActivity() {
     }
 
     // ---- ekran görüntüsü ----
-    fun screenshot() {
+    fun screenshot(paylas: Boolean = false) {
         if (ui.vw == 0 || ui.vh == 0) { toast("Görüntü henüz hazır değil"); return }
         val k = curKey()
         if (k != null && k.startsWith("/")) {
@@ -776,14 +780,14 @@ class PlayerActivity : AppCompatActivity() {
                         b?.let { MediaTools.saveImage(this@PlayerActivity, it, cleanTitle(ui.title) + "_" + fmtTime(at).replace(':', '.')) }
                     } catch (_: Throwable) { null }
                 }
-                if (f != null) toast("Kare kaydedildi (${ui.vw}×${ui.vh}): Resimler/Kadraj") else screenshotView()
+                if (f != null) { toast("Kare kaydedildi (${ui.vw}×${ui.vh}): Resimler/Kadraj"); if (paylas) Sahne.paylas(this@PlayerActivity, f, "image/jpeg") } else screenshotView(paylas)
             }
             return
         }
-        screenshotView()
+        screenshotView(paylas)
     }
 
-    private fun screenshotView() {
+    private fun screenshotView(paylas: Boolean) {
         val sv = playerView?.videoSurfaceView as? SurfaceView ?: run { toast("Ekran görüntüsü alınamadı"); return }
         val s = minOf(1f, 3840f / maxOf(ui.vw, ui.vh))
         val bmp = Bitmap.createBitmap((ui.vw * s).toInt().coerceAtLeast(2), (ui.vh * s).toInt().coerceAtLeast(2), Bitmap.Config.ARGB_8888)
@@ -792,20 +796,21 @@ class PlayerActivity : AppCompatActivity() {
             PixelCopy.request(sv, bmp, { r ->
                 if (r == PixelCopy.SUCCESS) lifecycleScope.launch {
                     val f = withContext(Dispatchers.IO) { MediaTools.saveImage(this@PlayerActivity, bmp, cleanTitle(ui.title)) }
-                    toast(if (f != null) "Kaydedildi: Resimler/Kadraj" else "Kaydedilemedi")
+                    toast(if (f != null) "Kaydedildi: Resimler/Kadraj" else "Kaydedilemedi"); if (f != null && paylas) Sahne.paylas(this@PlayerActivity, f, "image/jpeg")
                 } else toast("Ekran görüntüsü alınamadı (korumalı içerik olabilir)")
             }, Handler(mainLooper))
         } catch (_: Exception) { toast("Ekran görüntüsü alınamadı") }
     }
 
     // ---- kesme / GIF ----
-    fun trim(start: Long, end: Long) {
+    fun trim(start: Long, end: Long, paylas: Boolean = false) {
         val k = curKey() ?: return
         if (!k.startsWith("/")) { toast("Kesme sadece telefondaki videolarda yapılabilir"); return }
         ui.sheet = null; ui.busy = "Video kesiliyor"; ui.busyProgress = 0f
         MediaTools.trim(this, k, start, end, { ui.busyProgress = it / 100f }) { f, err ->
             ui.busy = null
             toast(if (f != null) "Kaydedildi: Filmler/Kadraj/${f.name}" else "Kesilemedi: ${err ?: "bilinmeyen hata"}")
+            if (f != null && paylas) Sahne.paylas(this, f, "video/mp4")
         }
     }
 

@@ -65,7 +65,8 @@ object Engine {
         override fun run() {
             val p = player ?: return
             if (abA >= 0 && abB > abA && p.currentPosition >= abB) p.seekTo(abA)
-            if (sleepAt > 0 && SystemClock.elapsedRealtime() >= sleepAt) { sleepAt = 0; p.pause(); p.volume = 1f }
+            if (sleepAt > 0 && SystemClock.elapsedRealtime() >= sleepAt) { sleepAt = 0; Uyku.durdu(p.currentMediaItem?.mediaId); p.pause(); p.volume = 1f }
+            Uyku.bak(p.isPlaying)
             fade(p)
             // Uyku zamanlayıcısı: son 60 saniyede ses yavaşça kısılır
             if (sleepAt > 0) {
@@ -239,6 +240,7 @@ object Engine {
                 }
             }
             override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+                if (playWhenReady) p.currentMediaItem?.mediaId?.let { k -> val a = p.currentPosition; val y = Uyku.yer(k, a); if (y != a) p.seekTo(y) }
                 if (playWhenReady || reason != Player.PLAY_WHEN_READY_CHANGE_REASON_END_OF_MEDIA_ITEM) return
                 if (sleepEnd) { sleepEnd = false; sleptAt = SystemClock.elapsedRealtime(); p.pauseAtEndOfMediaItems = false }
                 else if (audioOnly && p.hasNextMediaItem()) { p.seekToNextMediaItem(); p.play() }
@@ -388,7 +390,7 @@ object Engine {
         releaseEffects()
         player?.release()
         player = null
-        abA = -1; abB = -1; sleepAt = 0; sleepEnd = false; audioOnly = false; ThemeState.dyn = null; lastMusicKey = null
+        abA = -1; abB = -1; sleepAt = 0; sleepEnd = false; Uyku.soru = false; Uyku.sonDokunus = 0; audioOnly = false; ThemeState.dyn = null; lastMusicKey = null
         delay.delayMs = 0
         NowState.refresh(); appCtx?.let { PerdeWidget.update(it); MusicWidget.update(it); PlayTile.request(it) }
     }

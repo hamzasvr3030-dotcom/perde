@@ -1,6 +1,4 @@
-- Baştan yeni arayüz: film şeridi. Eski görünümler Tema'da duruyor
-- Dört sekme: Film, Müzik, İndir, Kitaplık. Ağ ve bütün ayarlar Kitaplık'ta
-- Son eklenenlerde çoklu seçim: oynat, favori, listeye ekle, paylaş, gizle, sil
-- Müzikte dönen plak, dikey videoda alt denetim paneli
-- Ders videoları ayrı köşede toplanır
-- Açılış animasyonu ve üç yeni widget: devam et, iniyor, bağlantıyı indir
+- Birlikte izle: oda kodunu arkadaşına at, oynatma, durdurma ve sarma iki telefonda aynı anda olur. İkinizde de aynı film ya da bağlantı olmalı
+- Uyuyunca dur: seçtiğin süre ekrana dokunmazsan sorar, cevap gelmezse sesi kısıp durur
+- Uykuda duran video, yarım saatten sonra açılınca 5 dakika geriden başlar
+- Sahneyi yakala: az önce geçen 5, 15, 30 ya da 60 saniyeyi klip, GIF ya da resim olarak kaydeder, istersen paylaşır

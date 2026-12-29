@@ -165,6 +165,9 @@ fun PlayerScreen(a: PlayerActivity) {
         ui.error?.let { ErrorCard(a, it, Modifier.align(Alignment.Center)) }
         ui.busy?.let { BusyCard(it, ui.busyProgress, Modifier.align(Alignment.Center)) }
 
+        if (!ui.inPip) { BirlikteEtiketi(Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = 70.dp)) { ui.sheet = Sheet.BIRLIKTE }; UykuSorusu(Modifier.align(Alignment.Center)) }
+        LaunchedEffect(Birlikte.haber) { Birlikte.haber?.let { a.toast(it); Birlikte.haber = null } }
+
         FlashOverlay(ui.flash)
 
         ui.toast?.takeIf { !ui.inPip }?.let {
@@ -526,7 +529,7 @@ private fun Controls(a: PlayerActivity) {
                 GlassButton(Icons.Filled.LockOpen, "Kilitle", 40.dp, 20.dp) { a.lock() }
                 GlassButton(Icons.Filled.AspectRatio, "Görüntü oranı", 40.dp, 20.dp, active = ui.aspect != 0) { a.cycleAspect() }
                 GlassButton(Icons.Filled.ScreenRotation, "Ekran yönü", 40.dp, 20.dp) { a.cycleOrient() }
-                GlassButton(Icons.Filled.PhotoCamera, "Ekran görüntüsü", 40.dp, 20.dp) { a.screenshot() }
+                GlassButton(Icons.Filled.MovieCreation, "Sahneyi yakala", 40.dp, 20.dp) { ui.sheet = Sheet.SAHNE }
                 GlassButton(Icons.Filled.BookmarkAdd, "Yer imi", 40.dp, 20.dp) { a.addBookmark() }
                 GlassButton(if (ui.repeat == 1) Icons.Filled.RepeatOne else Icons.Filled.Repeat, "Tekrar", 40.dp, 20.dp, active = ui.repeat > 0) { a.cycleRepeat() }
                 GlassButton(Icons.Filled.PictureInPictureAlt, "Küçük pencere", 40.dp, 20.dp) { a.enterPip() }
@@ -623,10 +626,12 @@ private fun PlayerSheet(a: PlayerActivity, s: Sheet) {
                 Sheet.AUDIO -> AudioSheet(a)
                 Sheet.SPEED -> SpeedSheet(a)
                 Sheet.MORE -> MoreSheet(a)
-                Sheet.SLEEP -> SleepSheet { a.setSleep(it) }
+                Sheet.SLEEP -> { SleepSheet { a.setSleep(it) }; UykuOtomatik() }
                 Sheet.EQ -> EqContent()
                 Sheet.INFO -> InfoSheet(a)
                 Sheet.CLIP -> ClipSheet(a)
+                Sheet.BIRLIKTE -> { val l by produceState(Library.cache) { if (value.isEmpty()) value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { Library.load(a) } }; BirlikteIcerik(true, l) { k, t -> ui.sheet = null; PlayerActivity.openKeys(a, listOf(k), listOf(t), 0) } }
+                Sheet.SAHNE -> SahneIcerik(a.isLocal, ui.pos, ui.dur, { r, p -> a.trim(r.first, r.last, p) }, { p -> ui.sheet = null; a.screenshot(p) }, { r -> a.makeGif(r.first, r.last) }) { ui.sheet = Sheet.CLIP }
                 Sheet.CHAPTERS -> ChaptersSheet(a)
                 Sheet.BOOKMARKS -> BookmarksSheet(a)
                 Sheet.INTRO -> IntroSheet(a)
@@ -798,6 +803,8 @@ private fun MoreSheet(a: PlayerActivity) {
     SheetTitle("Araçlar")
     FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         if (a.isWeb) Tile(Icons.Filled.Download, "İndir", true) { ui.sheet = Sheet.DOWNLOAD }
+        Tile(Icons.Filled.Groups, "Birlikte izle", Birlikte.acik) { ui.sheet = Sheet.BIRLIKTE }
+        Tile(Icons.Filled.MovieCreation, "Sahneyi yakala") { ui.sheet = Sheet.SAHNE }
         Tile(Icons.Filled.PhotoCamera, "Ekran görüntüsü") { ui.sheet = null; a.screenshot() }
         val pub = Yayin.find(ui.key) != null
         Tile(Icons.Filled.Podcasts, if (pub) "Yayından kaldır" else "Yayınla", pub) {

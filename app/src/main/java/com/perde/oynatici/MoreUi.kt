@@ -120,7 +120,7 @@ fun MoreScreen(vm: LibVM, go: (Route) -> Unit, back: (() -> Unit)? = null) {
                 GroupRow(Icons.Filled.CleaningServices, "Yer aç", "İzlediğin eski videoları sil") { go(Route.CleanupR) }
                 GroupRow(Icons.Filled.Storage, "Depolama analizi") { go(Route.StorageR) }
                 GroupRow(Icons.Filled.ContentCopy, "Kopya dosyalar") { go(Route.DupR) }
-                GroupRow(Icons.Filled.Favorite, "Favoriler", tint = Color(0xFFFF5C7A)) { go(Route.Favorites) }
+                GroupRow(Icons.Filled.Favorite, "Favoriler", tint = Color(0xFFD69A83)) { go(Route.Favorites) }
                 GroupRow(Icons.AutoMirrored.Filled.PlaylistPlay, "Listeler", last = true) { PlNew.music = false; go(Route.Playlists) }
             }
             Group("Oynatıcı") {

@@ -177,7 +177,7 @@ class PerdeWidget : AppWidgetProvider() {
                 Prefs.lastKey.isNotEmpty() -> "İzlemeye devam et"
                 else -> "Video ve müzik oynatıcı"
             })
-            v.setImageViewResource(R.id.w_play, if (p?.isPlaying == true) R.drawable.ic_pause else R.drawable.ic_play)
+            v.setImageViewResource(R.id.w_play, if (p?.isPlaying == true) R.drawable.ic_pause_dark else R.drawable.ic_play_dark)
             val open = PendingIntent.getActivity(ctx, 3, Intent(ctx, MainActivity::class.java).putExtra("openNow", active)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
             v.setOnClickPendingIntent(R.id.w_root, open)

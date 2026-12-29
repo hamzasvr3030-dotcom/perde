@@ -394,7 +394,7 @@ class MusicWidget : AppWidgetProvider() {
             v.setTextViewText(R.id.mw_artist, if (active) NowState.artist.ifEmpty { if (NowState.isMusic) "" else "Video" } else "Dokun ve bir şarkı seç")
             val a = art
             if (active && a != null && artKey == NowState.key) { v.setImageViewBitmap(R.id.mw_art, a); v.setImageViewBitmap(R.id.mw_bg, a) }
-            else { v.setImageViewResource(R.id.mw_art, R.drawable.ic_launcher_foreground); v.setImageViewResource(R.id.mw_bg, android.R.color.transparent) }
+            else { v.setImageViewResource(R.id.mw_art, R.drawable.w4_afis); v.setImageViewResource(R.id.mw_bg, android.R.color.transparent) }
             v.setImageViewResource(R.id.mw_play, if (p?.isPlaying == true) R.drawable.ic_pause_dark else R.drawable.ic_play_dark)
             v.setImageViewResource(R.id.mw_shuffle, if (p?.shuffleModeEnabled == true) R.drawable.ic_shuffle_on else R.drawable.ic_shuffle)
             v.setImageViewResource(R.id.mw_repeat, when (p?.repeatMode) { androidx.media3.common.Player.REPEAT_MODE_ALL -> R.drawable.ic_repeat_on; androidx.media3.common.Player.REPEAT_MODE_ONE -> R.drawable.ic_repeat_one; else -> R.drawable.ic_repeat })
@@ -473,7 +473,7 @@ class RecentWidget : AppWidgetProvider() {
                     if (Build.VERSION.SDK_INT >= 29) ctx.contentResolver.loadThumbnail(uri, Size(320, 180), null)
                     else @Suppress("DEPRECATION") MediaStore.Video.Thumbnails.getThumbnail(ctx.contentResolver, e.first, MediaStore.Video.Thumbnails.MINI_KIND, null)
                 } catch (_: Exception) { null }
-                scaled(bmp, 320)?.let { v.setImageViewBitmap(img, it) } ?: v.setImageViewResource(img, R.drawable.ic_launcher_foreground)
+                scaled(bmp, 320)?.let { v.setImageViewBitmap(img, it) } ?: v.setImageViewResource(img, R.drawable.w4_afis)
                 v.setTextViewText(t, e.third.substringBeforeLast('.'))
                 val play = Intent(ctx, PlayerActivity::class.java)
                     .putStringArrayListExtra(PlayerActivity.EXTRA_LIST, arrayListOf(e.second))

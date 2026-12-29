@@ -50,8 +50,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.io.File
 
-private val OK = Color(0xFF3DDC97)
-private val BAD = Color(0xFFFF8A80)
+private val OK = Color(0xFF94BFAB)
+private val BAD = Color(0xFFE08A80)
 
 /** İndirme isteği: tek videolar ya da bir liste. */
 private sealed class DlReq {
@@ -145,7 +145,6 @@ fun DownloadScreen(go: (Route) -> Unit) {
                         })
                     if (Dl.jobs.isEmpty()) Text("YouTube, Instagram, TikTok, X, Facebook, Vimeo, SoundCloud, Spotify listeleri ve yüzlerce site · tek video, liste veya kanal",
                         color = Muted, fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp, bottom = 10.dp))
-                    if (Film && urls.isEmpty() && Dl.jobs.isEmpty()) IndirSeridi()
                 }
                 if (urls.size > 1) item { BulkCard(urls) { audio -> ask(DlReq.Singles(urls.map { Triple(it, Web.site(it), null) }), audio) } }
                 else if (single != null) {
@@ -345,7 +344,7 @@ private fun MultiHeader(a: Web.Analysis.Multi, selected: List<String>, follow: B
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(Rad)).background(Brush.verticalGradient(listOf(AccentDeep, Surf))).padding(14.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(52.dp).clip(RoundedCornerShape(14.dp)).background(Accent), contentAlignment = Alignment.Center) {
-                Icon(if (a.isChannel) Icons.Filled.AccountBox else Icons.AutoMirrored.Filled.PlaylistPlay, null, tint = Color(0xFF14100E))
+                Icon(if (a.isChannel) Icons.Filled.AccountBox else Icons.AutoMirrored.Filled.PlaylistPlay, null, tint = Color(0xFF121416))
             }
             Column(Modifier.padding(start = 12.dp).weight(1f)) {
                 Text(if (a.isChannel) "Kanal" else "Oynatma listesi", color = Accent, fontSize = 12.sp, fontWeight = FontWeight.Bold)
@@ -444,7 +443,7 @@ private fun JobRow(j: Job, compact: Boolean = false) {
                 else -> j.phase
             }
             Text(sub, color = when (j.state) { Job.ERR -> BAD; Job.DONE, Job.SKIP -> OK; else -> Muted }, fontSize = 12.sp, maxLines = 2)
-            if (j.state == Job.RUN || j.state == Job.PAUSED || j.state == Job.Q) LinearProgressIndicator(progress = { j.progress }, modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp).height(if (Film) 14.dp else 6.dp).clip(RoundedCornerShape(3.dp)), color = Accent, trackColor = Surf2, drawStopIndicator = {})
+            if (j.state == Job.RUN || j.state == Job.PAUSED || j.state == Job.Q) LinearProgressIndicator(progress = { j.progress }, modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp).height(if (Film) 4.dp else 6.dp).clip(RoundedCornerShape(3.dp)), color = Accent, trackColor = Surf2, drawStopIndicator = {})
             if (j.state == Job.RUN) Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("%${(j.progress * 100).toInt()}", fontWeight = FontWeight.Bold, fontSize = 12.sp, maxLines = 1, softWrap = false)
                 Text(if (j.totalBytes > 0) " · ${mbOf(j.gotBytes)}/${if (j.totalExact) "" else "≈"}${mbOf(j.totalBytes)} MB" else "", color = Muted, fontSize = 12.sp,

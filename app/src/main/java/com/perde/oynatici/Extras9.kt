@@ -28,7 +28,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-private val RED = Color(0xFFFF6B6B)
+private val RED = Color(0xFFE08A80)
 
 /**
  * Seçim modu çubuğu: ekranın altında yüzer. Solda kapat + "N seçildi", ortada "Tümü", sağda işlemler.

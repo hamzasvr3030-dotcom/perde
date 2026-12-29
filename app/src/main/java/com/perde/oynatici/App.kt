@@ -22,6 +22,10 @@ class App : Application(), SingletonImageLoader.Factory {
             Prefs.uiStyle = UiStyle.ALL.lastIndex; Prefs.accent = -1; Prefs.amoled = false
             Prefs.sp.edit().putBoolean("k4style", true).apply()
         }
+        if (!Prefs.sp.getBoolean("k42style", false)) {   // 4.2: koyu, sakin görünüm bir kez seçilir, Tema'dan değişir
+            Prefs.uiStyle = UiStyle.ALL.lastIndex; Prefs.accent = -1; Prefs.amoled = false; Prefs.coverAccent = false
+            Prefs.sp.edit().putBoolean("k42style", true).apply()
+        }
         ThemeState.load()
         Report.init(this)
         ListenLog.init(this)

@@ -218,7 +218,7 @@ fun Pill(text: String, on: Boolean, onClick: () -> Unit) {
 @Composable
 fun SecTitle(t: String, action: String? = null, onAction: () -> Unit = {}) {
     Row(Modifier.fillMaxWidth().padding(start = 18.dp, end = 18.dp, top = 20.dp, bottom = 10.dp), verticalAlignment = Alignment.Bottom) {
-        Text(t, fontSize = 28.sp, fontFamily = Yazi4.Baslik, fontWeight = FontWeight.ExtraBold, modifier = Modifier.weight(1f))
+        Text(t, fontSize = 21.sp, fontFamily = Yazi4.Baslik, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
         if (action != null) Text(action, color = Accent, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, modifier = Modifier.clickable(onClick = onAction))
     }
 }

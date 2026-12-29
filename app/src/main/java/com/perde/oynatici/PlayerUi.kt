@@ -85,7 +85,7 @@ import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
-val SUB_COLORS = listOf(0xFFFFFFFF.toInt() to "Beyaz", 0xFFFFE14D.toInt() to "Sarı", 0xFF7FE7FF.toInt() to "Mavi", 0xFFB6FF8A.toInt() to "Yeşil", 0xFFFFB38F.toInt() to "Turuncu")
+val SUB_COLORS = listOf(0xFFFFFFFF.toInt() to "Beyaz", 0xFFCDB07A.toInt() to "Sarı", 0xFF7FE7FF.toInt() to "Mavi", 0xFFB6FF8A.toInt() to "Yeşil", 0xFFFFB38F.toInt() to "Turuncu")
 private val TRL = Locale.forLanguageTag("tr")
 
 fun fmtSpeed(s: Float): String =
@@ -464,7 +464,7 @@ internal fun BigPlay(playing: Boolean, onClick: () -> Unit) {
         .border(2.dp, Color.White.copy(alpha = 0.25f), CircleShape)
         .clickable { haptic(view); onClick() }, contentAlignment = Alignment.Center) {
         AnimatedContent(playing, transitionSpec = { (scaleIn(initialScale = 0.6f) + fadeIn()) togetherWith (scaleOut(targetScale = 0.6f) + fadeOut()) }, label = "pp") { p ->
-            Icon(if (p) Icons.Filled.Pause else Icons.Filled.PlayArrow, "Oynat/Duraklat", tint = Color(0xFF14100E), modifier = Modifier.size(44.dp))
+            Icon(if (p) Icons.Filled.Pause else Icons.Filled.PlayArrow, "Oynat/Duraklat", tint = Color(0xFF121416), modifier = Modifier.size(44.dp))
         }
     }
 }
@@ -564,7 +564,7 @@ internal fun SeekBar(a: PlayerActivity) {
                 Box(Modifier.weight(1f).padding(horizontal = 8.dp)) {
                     SeekLine(drag ?: frac, active = Accent, track = Color(0x44FFFFFF),
                         thick = when (ThemeState.style.play.seek) { 1 -> 6.dp; 2 -> 2.dp; else -> 4.dp }, knob = ThemeState.style.play.seek != 2,
-                        marks = marks.map { (f, isBm) -> f to (if (isBm) Color(0xFFFFE14D) else Color.White) },
+                        marks = marks.map { (f, isBm) -> f to (if (isBm) Color(0xFFCDB07A) else Color.White) },
                         onDrag = { drag = it; ui.poke++; a.scrubTo((it * ui.dur).toLong()) },
                         onDone = { a.scrubEnd((it * ui.dur).toLong()); drag = null; ui.poke++ })
                 }
@@ -727,7 +727,7 @@ private fun OnlineSubsSheet(a: PlayerActivity) {
     Spacer(Modifier.height(8.dp))
     when {
         loading -> LinearProgressIndicator(Modifier.fillMaxWidth(), color = Accent)
-        err != null -> Text("Hata: $err", color = Color(0xFFFF6B6B))
+        err != null -> Text("Hata: $err", color = Color(0xFFE08A80))
         res?.isEmpty() == true -> Text("Sonuç bulunamadı. Adı kısaltmayı dene.", color = Muted)
     }
     res?.forEach { r ->
@@ -948,7 +948,7 @@ private fun BookmarksSheet(a: PlayerActivity) {
     if (list.isEmpty()) Text("Henüz not yok. Videonun önemli anlarına not yaz; dokununca o ana gider, ilerleme çubuğunda sarı işaret olarak görünür.", color = Muted, modifier = Modifier.padding(top = 12.dp))
     list.forEach { b ->
         Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { a.seekTo(b.t); ui.sheet = null }.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Filled.Bookmark, null, tint = Color(0xFFFFE14D))
+            Icon(Icons.Filled.Bookmark, null, tint = Color(0xFFCDB07A))
             Text(fmtTime(b.t), color = Accent, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 10.dp))
             Text(b.label, Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
             IconButton(onClick = { Bookmarks.remove(ui.key, b.t); ui.bmVer++ }) { Icon(Icons.Filled.Close, "Sil", tint = Muted) }

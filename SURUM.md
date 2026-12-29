@@ -1,4 +1,6 @@
-- Birlikte izle: oda kodunu arkadaşına at, oynatma, durdurma ve sarma iki telefonda aynı anda olur. İkinizde de aynı film ya da bağlantı olmalı
-- Uyuyunca dur: seçtiğin süre ekrana dokunmazsan sorar, cevap gelmezse sesi kısıp durur
-- Uykuda duran video, yarım saatten sonra açılınca 5 dakika geriden başlar
-- Sahneyi yakala: az önce geçen 5, 15, 30 ya da 60 saniyeyi klip, GIF ya da resim olarak kaydeder, istersen paylaşır
+Yeni koyu tasarım
+
+- "Gece" görünümü kendiliğinden açılır: koyu, sakin, tek vurgu rengi
+- Film ana ekranında kaldığın film büyük durur, renkli afiş çizimleri ve film şeridi yok
+- Kitaplık, oynatıcı ve widget'lar da koyu
+- Eski renkli görünümler Tema sayfasında duruyor

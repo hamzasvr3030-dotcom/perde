@@ -48,7 +48,7 @@ fun Group(title: String? = null, modifier: Modifier = Modifier, content: @Compos
     Column(modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
         if (title != null) Text(title, fontWeight = FontWeight.Bold, fontSize = 15.sp, modifier = Modifier.padding(start = 4.dp, top = 18.dp, bottom = 8.dp))
         Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Surf)
-            .border(1.dp, Line, RoundedCornerShape(18.dp)), content = content)
+            .then(if (Film) Modifier else Modifier.border(1.dp, Line, RoundedCornerShape(18.dp))), content = content)
     }
 }
 
@@ -59,8 +59,8 @@ fun GroupRow(
 ) {
     Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = if (sub == null) 13.dp else 10.dp),
         verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(32.dp).clip(RoundedCornerShape(9.dp)).background(tint.copy(alpha = 0.16f)), contentAlignment = Alignment.Center) {
-            Icon(icon, null, tint = tint, modifier = Modifier.size(19.dp))
+        Box(Modifier.size(32.dp).clip(RoundedCornerShape(9.dp)).background(if (Film) Surf2 else tint.copy(alpha = 0.16f)), contentAlignment = Alignment.Center) {
+            Icon(icon, null, tint = if (Film) Muted else tint, modifier = Modifier.size(19.dp))
         }
         Column(Modifier.weight(1f).padding(start = 12.dp)) {
             Text(title, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -76,8 +76,8 @@ fun GroupRow(
 fun GroupSwitch(icon: ImageVector, title: String, sub: String?, value: Boolean, last: Boolean = false, onChange: (Boolean) -> Unit) {
     var v by remember { mutableStateOf(value) }
     Row(Modifier.fillMaxWidth().clickable { v = !v; onChange(v) }.padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(32.dp).clip(RoundedCornerShape(9.dp)).background(Accent.copy(alpha = 0.16f)), contentAlignment = Alignment.Center) {
-            Icon(icon, null, tint = Accent, modifier = Modifier.size(19.dp))
+        Box(Modifier.size(32.dp).clip(RoundedCornerShape(9.dp)).background(if (Film) Surf2 else Accent.copy(alpha = 0.16f)), contentAlignment = Alignment.Center) {
+            Icon(icon, null, tint = if (Film) Muted else Accent, modifier = Modifier.size(19.dp))
         }
         Column(Modifier.weight(1f).padding(start = 12.dp, end = 8.dp)) {
             Text(title, fontSize = 16.sp)
@@ -95,8 +95,8 @@ fun KLogo(size: Dp = 34.dp) = Box(Modifier.size(size).clip(RoundedCornerShape(si
 /** Kaynak sitesine göre renkli yuvarlak ikon. */
 @Composable
 fun SourceBadge(icon: ImageVector, color: Color, size: Dp = 46.dp) {
-    Box(Modifier.size(size).clip(CircleShape).background(color.copy(alpha = 0.18f)), contentAlignment = Alignment.Center) {
-        Icon(icon, null, tint = color, modifier = Modifier.size(size * 0.5f))
+    Box(Modifier.size(size).clip(CircleShape).background(if (Film) Surf2 else color.copy(alpha = 0.18f)), contentAlignment = Alignment.Center) {
+        Icon(icon, null, tint = if (Film) Muted else color, modifier = Modifier.size(size * 0.5f))
     }
 }
 

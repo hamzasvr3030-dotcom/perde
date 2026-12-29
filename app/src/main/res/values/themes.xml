@@ -1,10 +1,10 @@
 <resources>
-    <color name="bg">#17120F</color>
+    <color name="bg">#121416</color>
     <color name="ic_bg">#121318</color>
     <style name="Theme.Perde" parent="Theme.AppCompat.NoActionBar">
         <item name="android:windowBackground">@color/bg</item>
-        <item name="colorPrimary">#FFB31A</item>
-        <item name="colorAccent">#FFB31A</item>
+        <item name="colorPrimary">#CDB07A</item>
+        <item name="colorAccent">#CDB07A</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
     </style>

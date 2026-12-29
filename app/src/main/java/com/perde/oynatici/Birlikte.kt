@@ -293,8 +293,8 @@ fun BirlikteIcerik(oynaticida: Boolean, videolar: List<Video>, ac: (String, Stri
         Dugme4("Odaya katıl", Modifier.fillMaxWidth(), if (oynaticida) Surf2 else Accent) { b.katil(k) }
     } else {
         Row(Modifier.fillMaxWidth().padding(top = 6.dp).clip(RoundedCornerShape(12.dp)).background(Bobin).padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) { Yz("Oda kodu", 14, Color(0xFFCFC2B2)); Baslik4(OdaKilidi.goster(b.kod), boy = 44, renk = Color(0xFFFFB31A)) }
-            if (b.kuran) IconButton({ ctx.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, b.davet()), "Oda kodunu gönder").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }) { Icon(Icons.Filled.Share, "Kodu gönder", tint = Color(0xFFF6F0E6)) }
+            Column(Modifier.weight(1f)) { Yz("Oda kodu", 14, Color(0xFF9BA1A5)); Baslik4(OdaKilidi.goster(b.kod), boy = 44, renk = Color(0xFFCDB07A)) }
+            if (b.kuran) IconButton({ ctx.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, b.davet()), "Oda kodunu gönder").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }) { Icon(Icons.Filled.Share, "Kodu gönder", tint = Color(0xFFE6E8E9)) }
         }
         Spacer(Modifier.height(12.dp))
         Yz(when { b.hata != null -> b.hata!!; !b.bagli -> "Bağlanıyor"; b.kisiler.isEmpty() -> if (b.kuran) "Oda hazır, arkadaşın bekleniyor" else "Oda aranıyor, cevap bekleniyor"; else -> "${b.kisiler.size + 1} kişi izliyor" }, 17, if (b.hata != null) Kiremit else Ink, true)
@@ -330,8 +330,8 @@ fun BirlikteSayfasi(videolar: List<Video>, kapat: () -> Unit) { val ctx = LocalC
 fun BirlikteEtiketi(modifier: Modifier, tikla: () -> Unit) = AnimatedVisibility(Birlikte.acik, modifier) {
     val iyi = Birlikte.bagli && Birlikte.hata == null
     Row(Modifier.clip(CircleShape).background(Color(0xE60A0706)).clickable(onClickLabel = "Birlikte izle", onClick = tikla).padding(14.dp, 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(9.dp).clip(CircleShape).background(if (iyi) Color(0xFF5BD08A) else Kiremit)); Spacer(Modifier.width(8.dp))
-        Yz(if (!iyi) "Bağlanıyor" else if (Birlikte.kisiler.isEmpty()) "Oda ${OdaKilidi.goster(Birlikte.kod)}" else "${Birlikte.kisiler.size + 1} kişi", 14, Color(0xFFF6F0E6), true) } }
+        Box(Modifier.size(9.dp).clip(CircleShape).background(if (iyi) Color(0xFF94BFAB) else Kiremit)); Spacer(Modifier.width(8.dp))
+        Yz(if (!iyi) "Bağlanıyor" else if (Birlikte.kisiler.isEmpty()) "Oda ${OdaKilidi.goster(Birlikte.kod)}" else "${Birlikte.kisiler.size + 1} kişi", 14, Color(0xFFE6E8E9), true) } }
 
 // ============================ Uyku ============================
 /** Uyku zamanlayıcısıyla duran video, sonraki açılışta 5 dakika geriden başlar. */
@@ -364,7 +364,7 @@ object Uyku {
 @Composable
 fun UykuSorusu(modifier: Modifier) = AnimatedVisibility(Uyku.soru, modifier) {
     Column(Modifier.padding(24.dp).clip(RoundedCornerShape(12.dp)).background(Bobin).padding(24.dp, 18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Baslik4("Uyudun mu?", boy = 40, renk = Color(0xFFF6F0E6)); Yz("Dokunmazsan bir dakika içinde duracak.", 16, Color(0xFFCFC2B2)); Spacer(Modifier.height(14.dp)); Dugme4("İzliyorum") { Uyku.dokun() } } }
+        Baslik4("Uyudun mu?", boy = 40, renk = Color(0xFFE6E8E9)); Yz("Dokunmazsan bir dakika içinde duracak.", 16, Color(0xFF9BA1A5)); Spacer(Modifier.height(14.dp)); Dugme4("İzliyorum") { Uyku.dokun() } } }
 
 @Composable
 fun UykuOtomatik() { var o by remember { mutableIntStateOf(Uyku.oto) }

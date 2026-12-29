@@ -252,7 +252,7 @@ fun DuplicatesScreen(vm: LibVM, back: () -> Unit) {
                                 Text(File(s.path).name, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 Text("${SongMatch.kbps(s)} kbps · ${fmtSize(s.size)} · ${File(s.path).parentFile?.name ?: ""}", color = Muted, fontSize = 12.sp, maxLines = 1)
                             }
-                            if (!on) Text("TUTULUR", color = Color(0xFF3DDC97), fontSize = 10.sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(end = 8.dp))
+                            if (!on) Text("TUTULUR", color = Color(0xFF94BFAB), fontSize = 10.sp, fontWeight = FontWeight.Black, modifier = Modifier.padding(end = 8.dp))
                         }
                     }
                 }
@@ -265,7 +265,7 @@ fun DuplicatesScreen(vm: LibVM, back: () -> Unit) {
                     var n = 0; list.forEach { s -> if (Library.deletePath(ctx, s.path, s.uri)) n++ }
                     Handler(Looper.getMainLooper()).post { toast(ctx, "$n dosya silindi"); vm.reload() }
                 }.start()
-            }, modifier = Modifier.fillMaxWidth().height(52.dp), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFE5484D))) {
+            }, modifier = Modifier.fillMaxWidth().height(52.dp), colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFE08A80))) {
                 Icon(Icons.Filled.Delete, null); Text(" ${del.size} dosyayı sil · ${fmtSize(size)}")
             }
         }

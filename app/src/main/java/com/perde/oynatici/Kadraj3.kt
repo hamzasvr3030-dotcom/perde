@@ -71,11 +71,11 @@ import java.util.zip.ZipOutputStream
 
 /** Kadraj 3.0 renkleri ve yazı tipi. */
 object K3 {
-    val Ink0 = Color(0xFF07060B)
-    val Ink1 = Color(0xFF13111B)
-    val Violet = Color(0xFFA78BFA)
-    val Pink = Color(0xFFF472B6)
-    val Paper = Color(0xFFF4F1FF)
+    val Ink0 = Color(0xFF121416)
+    val Ink1 = Color(0xFF1D2023)
+    val Violet = Color(0xFFCDB07A)
+    val Pink = Color(0xFFD69A83)
+    val Paper = Color(0xFFE6E8E9)
     val Inter = Yazi4.Govde
     val grad get() = Brush.linearGradient(listOf(Violet, Pink))
 
@@ -625,7 +625,7 @@ fun YearScreen(vm: LibVM, back: () -> Unit) {
         Column(Modifier.fillMaxSize()) {
             HorizontalPager(state, Modifier.weight(1f).fillMaxWidth(), contentPadding = PaddingValues(horizontal = 24.dp), pageSpacing = 12.dp) { i ->
                 Box(Modifier.fillMaxSize().padding(vertical = 16.dp).clip(RoundedCornerShape(28.dp))
-                    .background(Brush.linearGradient(listOf(K3.Ink1, Color(0xFF2A1F4A), Color(0xFF4A1F3E))))) { pages[i]() }
+                    .background(Brush.linearGradient(listOf(K3.Ink1, Color(0xFF1D2023), Color(0xFF24282B))))) { pages[i]() }
             }
             Row(Modifier.fillMaxWidth().padding(bottom = 20.dp), horizontalArrangement = Arrangement.Center) {
                 repeat(pages.size) { i -> Box(Modifier.padding(3.dp).size(if (state.currentPage == i) 10.dp else 7.dp).clip(CircleShape).background(if (state.currentPage == i) K3.Pink else Muted.copy(alpha = 0.4f))) }

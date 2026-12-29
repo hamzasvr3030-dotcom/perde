@@ -426,7 +426,7 @@ fun UpdateDialog(r: Updater.Rel, dismiss: () -> Unit) {
                     Text("İndiriliyor %${(it * 100).toInt()}", fontSize = 12.sp, color = Muted)
                 }
                 if (installing && err == null) Text("Kurulum ekranı açılıyor… Açılan pencerede \"Güncelle\"ye dokun.", color = Accent, fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp))
-                err?.let { Text(it, color = Color(0xFFFF6B6B), modifier = Modifier.padding(top = 8.dp)) }
+                err?.let { Text(it, color = Color(0xFFE08A80), modifier = Modifier.padding(top = 8.dp)) }
             }
         },
         confirmButton = {

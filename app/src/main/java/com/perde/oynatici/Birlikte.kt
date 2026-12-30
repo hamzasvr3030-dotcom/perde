@@ -293,11 +293,11 @@ fun BirlikteIcerik(oynaticida: Boolean, videolar: List<Video>, ac: (String, Stri
         Dugme4("Odaya katıl", Modifier.fillMaxWidth(), if (oynaticida) Surf2 else Accent) { b.katil(k) }
     } else {
         Row(Modifier.fillMaxWidth().padding(top = 6.dp).clip(RoundedCornerShape(12.dp)).background(Bobin).padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) { Yz("Oda kodu", 14, Color(0xFF9BA1A5)); Baslik4(OdaKilidi.goster(b.kod), boy = 44, renk = Color(0xFFCDB07A)) }
+            Column(Modifier.weight(1f)) { Yz("Oda kodu", 14, PanelSoluk); Baslik4(OdaKilidi.goster(b.kod), boy = 44, renk = Fildisi) }
             if (b.kuran) IconButton({ ctx.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, b.davet()), "Oda kodunu gönder").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }) { Icon(Icons.Filled.Share, "Kodu gönder", tint = Color(0xFFE6E8E9)) }
         }
         Spacer(Modifier.height(12.dp))
-        Yz(when { b.hata != null -> b.hata!!; !b.bagli -> "Bağlanıyor"; b.kisiler.isEmpty() -> if (b.kuran) "Oda hazır, arkadaşın bekleniyor" else "Oda aranıyor, cevap bekleniyor"; else -> "${b.kisiler.size + 1} kişi izliyor" }, 17, if (b.hata != null) Kiremit else Ink, true)
+        Yz(when { b.hata != null -> b.hata!!; !b.bagli -> "Bağlanıyor"; b.kisiler.isEmpty() -> if (b.kuran) "Oda hazır, arkadaşın bekleniyor" else "Oda aranıyor, cevap bekleniyor"; else -> "${b.kisiler.size + 1} kişi izliyor" }, 17, if (b.hata != null) Kotu else Ink, true)
         val f = b.film
         if (f != null) {
             Yz(listOf(f.baslik, fmtDur(f.sure)).filter { it.isNotBlank() }.joinToString(", "), 15, Muted)
@@ -364,7 +364,7 @@ object Uyku {
 @Composable
 fun UykuSorusu(modifier: Modifier) = AnimatedVisibility(Uyku.soru, modifier) {
     Column(Modifier.padding(24.dp).clip(RoundedCornerShape(12.dp)).background(Bobin).padding(24.dp, 18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Baslik4("Uyudun mu?", boy = 40, renk = Color(0xFFE6E8E9)); Yz("Dokunmazsan bir dakika içinde duracak.", 16, Color(0xFF9BA1A5)); Spacer(Modifier.height(14.dp)); Dugme4("İzliyorum") { Uyku.dokun() } } }
+        Baslik4("Uyudun mu?", boy = 40, renk = Color(0xFFE6E8E9)); Yz("Dokunmazsan bir dakika içinde duracak.", 16, PanelSoluk); Spacer(Modifier.height(14.dp)); Dugme4("İzliyorum", renk = Fildisi, yazi = Bobin) { Uyku.dokun() } } }
 
 @Composable
 fun UykuOtomatik() { var o by remember { mutableIntStateOf(Uyku.oto) }

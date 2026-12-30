@@ -109,7 +109,7 @@ fun PillSwitch(options: List<String>, selected: Int, onSelect: (Int) -> Unit) {
             val on = i == selected
             Box(Modifier.weight(1f).height(42.dp).clip(CircleShape).background(if (on) Accent else Color.Transparent)
                 .clickable { haptic(view); onSelect(i) }, contentAlignment = Alignment.Center) {
-                Text(o, color = if (on) OnAcc else Muted, fontWeight = if (on) FontWeight.Bold else FontWeight.Medium, fontSize = 15.sp)
+                Text(o, color = if (on) OnAcc else Muted, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium, fontSize = if (Film) 13.5.sp else 15.sp, maxLines = 1)
             }
         }
     }

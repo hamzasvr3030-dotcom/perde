@@ -376,7 +376,7 @@ private fun SongActions(s: Song, vm: LibVM, dismiss: () -> Unit) {
             ActionItem(Icons.Filled.Edit, "Etiketleri düzenle") { dialog = 4 }
             ActionItem(Icons.Filled.NotificationsActive, "Zil sesi yap") { dialog = 5 }
             ActionItem(Icons.Filled.Info, "Bilgi") { dialog = 3 }
-            ActionItem(Icons.Filled.Delete, "Sil", Color(0xFFE08A80)) { dialog = 2 }
+            ActionItem(Icons.Filled.Delete, "Sil", Kotu) { dialog = 2 }
         }
     }
     when (dialog) {
@@ -386,7 +386,7 @@ private fun SongActions(s: Song, vm: LibVM, dismiss: () -> Unit) {
         2 -> AlertDialog(onDismissRequest = dismiss, title = { Text("Şarkı silinsin mi?") }, text = { Text(s.title) },
             confirmButton = { TextButton(onClick = {
                 dismiss(); scope.launch { val ok = withContext(Dispatchers.IO) { Library.deletePath(ctx, s.path, s.uri) }; toast(ctx, if (ok) "Silindi" else "Silinemedi"); vm.reload() }
-            }) { Text("Sil", color = Color(0xFFE08A80)) } },
+            }) { Text("Sil", color = Kotu) } },
             dismissButton = { TextButton(onClick = dismiss) { Text("Vazgeç") } })
         3 -> AlertDialog(onDismissRequest = dismiss, title = { Text("Şarkı bilgisi") }, confirmButton = { TextButton(onClick = dismiss) { Text("Tamam") } },
             text = {
@@ -627,7 +627,7 @@ fun NowPlayingScreen(vm: LibVM, close: () -> Unit) {
                 }
             }
             IconButton(onClick = { haptic(view); fav = Favs.toggle(key) }) {
-                Icon(if (fav) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder, "Favori", tint = if (fav) Color(0xFFD69A83) else NpFg, modifier = Modifier.size(28.dp))
+                Icon(if (fav) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder, "Favori", tint = if (fav) (if (Dark) Color(0xFFD69A83) else Color(0xFF9A4F38)) else NpFg, modifier = Modifier.size(28.dp))
             }
         }
 

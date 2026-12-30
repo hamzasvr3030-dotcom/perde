@@ -50,8 +50,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.io.File
 
-private val OK = Color(0xFF94BFAB)
-private val BAD = Color(0xFFE08A80)
+private val OK = Iyi
+private val BAD = Kotu
 
 /** İndirme isteği: tek videolar ya da bir liste. */
 private sealed class DlReq {
@@ -344,7 +344,7 @@ private fun MultiHeader(a: Web.Analysis.Multi, selected: List<String>, follow: B
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(Rad)).background(Brush.verticalGradient(listOf(AccentDeep, Surf))).padding(14.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(52.dp).clip(RoundedCornerShape(14.dp)).background(Accent), contentAlignment = Alignment.Center) {
-                Icon(if (a.isChannel) Icons.Filled.AccountBox else Icons.AutoMirrored.Filled.PlaylistPlay, null, tint = Color(0xFF121416))
+                Icon(if (a.isChannel) Icons.Filled.AccountBox else Icons.AutoMirrored.Filled.PlaylistPlay, null, tint = OnAcc)
             }
             Column(Modifier.padding(start = 12.dp).weight(1f)) {
                 Text(if (a.isChannel) "Kanal" else "Oynatma listesi", color = Accent, fontSize = 12.sp, fontWeight = FontWeight.Bold)

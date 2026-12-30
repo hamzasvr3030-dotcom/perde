@@ -1,6 +1,5 @@
-Yeni koyu tasarım
+Yeni gri tasarım
 
-- "Gece" görünümü kendiliğinden açılır: koyu, sakin, tek vurgu rengi
-- Film ana ekranında kaldığın film büyük durur, renkli afiş çizimleri ve film şeridi yok
-- Kitaplık, oynatıcı ve widget'lar da koyu
-- Eski renkli görünümler Tema sayfasında duruyor
+- Kaldığın film koyu panelde, geri kalanı açık karolarda
+- Gece stilinin yerine Taş geldi, kendiliğinden seçilir
+- Video denetimleri, plak, alt menü ve widget'lar da gri

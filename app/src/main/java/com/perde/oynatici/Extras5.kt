@@ -186,9 +186,9 @@ fun UpNextHint(a: PlayerActivity, m: Modifier) {
     Row(m.padding(20.dp).widthIn(max = 320.dp).clip(RoundedCornerShape(16.dp)).background(Color(0xE6141519))
         .border(1.dp, Color.White.copy(alpha = 0.1f), RoundedCornerShape(16.dp)).clickable { a.playNextNow() }.padding(horizontal = 14.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically) {
-        Icon(Icons.Filled.SkipNext, null, tint = Accent)
+        Icon(Icons.Filled.SkipNext, null, tint = VAccent)
         Column(Modifier.weight(1f, fill = false).padding(horizontal = 10.dp)) {
-            Text("Sıradaki", color = Accent, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+            Text("Sıradaki", color = VAccent, fontSize = 11.sp, fontWeight = FontWeight.Bold)
             Text(a.ui.nextTitle, color = Color.White, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         Text("Şimdi", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp)

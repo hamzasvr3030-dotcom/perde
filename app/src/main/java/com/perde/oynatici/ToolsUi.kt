@@ -54,7 +54,7 @@ fun SmbListScreen(go: (Route) -> Unit, back: () -> Unit) {
     var edit by remember { mutableStateOf<SmbServer?>(null) }
     var adding by remember { mutableStateOf(false) }
     Page("Ağ klasörleri (SMB)", back, fab = {
-        ExtendedFloatingActionButton(onClick = { adding = true }, icon = { Icon(Icons.Filled.Add, null) }, text = { Text("Sunucu ekle") }, containerColor = Accent, contentColor = Color(0xFF121416))
+        ExtendedFloatingActionButton(onClick = { adding = true }, icon = { Icon(Icons.Filled.Add, null) }, text = { Text("Sunucu ekle") }, containerColor = Accent, contentColor = OnAcc)
     }) {
         if (list.isEmpty()) Empty(Icons.Filled.Lan, "Bilgisayarındaki veya modemindeki paylaşılan klasörü ekle; videoları indirmeden izle.\n\nÖrnek: Sunucu 192.168.1.20, Paylaşım adı Filmler")
         else LazyColumn {
@@ -91,13 +91,13 @@ private fun SmbDialog(init: SmbServer?, onDelete: (() -> Unit)?, dismiss: () -> 
                 OutlinedTextField(pass, { pass = it }, label = { Text("Şifre") }, singleLine = true, visualTransformation = PasswordVisualTransformation())
                 OutlinedTextField(domain, { domain = it }, label = { Text("Etki alanı (genelde boş)") }, singleLine = true)
                 Text("İpucu: Sunucu alanına \\\\192.168.1.20\\Filmler gibi tam adres de yazabilirsin. Windows'ta Microsoft hesabıyla giriş yapıyorsan kullanıcı adı e-posta adresin, şifre hesap şifrendir.", fontSize = 12.sp, color = Muted)
-                test?.let { t -> Text(if (t == "…") "Bağlanılıyor…" else t, fontSize = 13.sp, color = if (t.startsWith("✓")) Color(0xFF94BFAB) else if (t == "…") Muted else Color(0xFFE08A80)) }
+                test?.let { t -> Text(if (t == "…") "Bağlanılıyor…" else t, fontSize = 13.sp, color = if (t.startsWith("✓")) Iyi else if (t == "…") Muted else Kotu) }
             }
         },
         confirmButton = { TextButton(enabled = host.isNotBlank(), onClick = { save(Smb.normalize(SmbServer(name, host, share, user, pass, domain))) }) { Text("Kaydet") } },
         dismissButton = {
             Row {
-                if (onDelete != null) TextButton(onClick = onDelete) { Text("Sil", color = Color(0xFFE08A80)) }
+                if (onDelete != null) TextButton(onClick = onDelete) { Text("Sil", color = Kotu) }
                 TextButton(enabled = host.isNotBlank() && test != "…", onClick = {
                     test = "…"
                     scope.launch { test = withContext(Dispatchers.IO) { Smb.test(Smb.normalize(SmbServer(name, host, share, user, pass, domain))) } }
@@ -279,7 +279,7 @@ fun TrashScreen(vm: LibVM, back: () -> Unit) {
     fun load() { scope.launch { list = withContext(Dispatchers.IO) { Trash.list(ctx) } } }
     LaunchedEffect(Unit) { load() }
     Page("Çöp kutusu", back, actions = {
-        if (!list.isNullOrEmpty()) TextButton(onClick = { confirmEmpty = true }) { Text("Boşalt", color = Color(0xFFE08A80)) }
+        if (!list.isNullOrEmpty()) TextButton(onClick = { confirmEmpty = true }) { Text("Boşalt", color = Kotu) }
     }) {
         val l = list
         when {
@@ -294,7 +294,7 @@ fun TrashScreen(vm: LibVM, back: () -> Unit) {
                         trailingContent = {
                             Row {
                                 IconButton(onClick = { scope.launch { val ok = withContext(Dispatchers.IO) { Trash.restore(ctx, t) }; toast(ctx, if (ok) "Geri yüklendi" else "Geri yüklenemedi"); load(); vm.reload() } }) { Icon(Icons.Filled.RestoreFromTrash, "Geri yükle", tint = Accent) }
-                                IconButton(onClick = { Trash.deleteForever(t); load() }) { Icon(Icons.Filled.DeleteForever, "Kalıcı sil", tint = Color(0xFFE08A80)) }
+                                IconButton(onClick = { Trash.deleteForever(t); load() }) { Icon(Icons.Filled.DeleteForever, "Kalıcı sil", tint = Kotu) }
                             }
                         }, colors = ListItemDefaults.colors(containerColor = Color.Transparent))
                 }
@@ -303,7 +303,7 @@ fun TrashScreen(vm: LibVM, back: () -> Unit) {
     }
     if (confirmEmpty) AlertDialog(onDismissRequest = { confirmEmpty = false }, title = { Text("Çöp kutusu boşaltılsın mı?") },
         text = { Text("İçindeki tüm dosyalar kalıcı olarak silinir.") },
-        confirmButton = { TextButton(onClick = { list?.forEach { Trash.deleteForever(it) }; confirmEmpty = false; load() }) { Text("Boşalt", color = Color(0xFFE08A80)) } },
+        confirmButton = { TextButton(onClick = { list?.forEach { Trash.deleteForever(it) }; confirmEmpty = false; load() }) { Text("Boşalt", color = Kotu) } },
         dismissButton = { TextButton(onClick = { confirmEmpty = false }) { Text("Vazgeç") } })
 }
 
@@ -429,7 +429,7 @@ fun PrivateScreen(vm: LibVM, back: () -> Unit) {
                 scope.launch { val ok = withContext(Dispatchers.IO) { Library.restoreFromPrivate(ctx, File(v.path)) }; toast(ctx, if (ok) "Filmler/Kadraj klasörüne taşındı" else "Taşınamadı"); load(); vm.reload() }
             }) { Text("Geri taşı") } },
             dismissButton = { Row {
-                TextButton(onClick = { File(v.path).delete(); Prefs.forget(v.key); sel = null; load() }) { Text("Sil", color = Color(0xFFE08A80)) }
+                TextButton(onClick = { File(v.path).delete(); Prefs.forget(v.key); sel = null; load() }) { Text("Sil", color = Kotu) }
                 TextButton(onClick = { sel = null }) { Text("Vazgeç") }
             } })
     }
@@ -450,7 +450,7 @@ private fun PinSetup(done: (String) -> Unit) {
         PinField(a, "PIN") { a = it }
         Spacer(Modifier.height(8.dp))
         PinField(b, "PIN tekrar") { b = it }
-        if (b.length >= 4 && a != b) Text("PIN'ler aynı değil", color = Color(0xFFE08A80), fontSize = 13.sp)
+        if (b.length >= 4 && a != b) Text("PIN'ler aynı değil", color = Kotu, fontSize = 13.sp)
         Spacer(Modifier.height(14.dp))
         Button(onClick = { done(a) }, enabled = a.length >= 4 && a == b) { Text("Kaydet") }
     }
@@ -464,7 +464,7 @@ private fun PinEntry(bio: Boolean, onBio: () -> Unit, check: (String) -> Boolean
         Icon(Icons.Filled.Lock, null, tint = Accent, modifier = Modifier.size(60.dp))
         Text("PIN'i gir", modifier = Modifier.padding(vertical = 12.dp))
         PinField(p, "PIN") { p = it; wrong = false }
-        if (wrong) Text("Yanlış PIN", color = Color(0xFFE08A80), fontSize = 13.sp)
+        if (wrong) Text("Yanlış PIN", color = Kotu, fontSize = 13.sp)
         Spacer(Modifier.height(14.dp))
         Button(onClick = { if (!check(p)) { wrong = true; p = "" } }, enabled = p.length >= 4) { Text("Aç") }
         if (bio) TextButton(onClick = onBio, modifier = Modifier.padding(top = 8.dp)) { Icon(Icons.Filled.Fingerprint, null); Spacer(Modifier.width(6.dp)); Text("Parmak izi kullan") }

@@ -54,8 +54,8 @@ fun StorageScreen(vm: LibVM, back: () -> Unit, go: (Route) -> Unit = {}) {
             item {
                 val used = i.total - i.free
                 val other = (used - i.videos - i.music - i.trash - i.hidden - i.cache - i.engine).coerceAtLeast(0)
-                val parts = listOf(Triple("Videolar", i.videos, Accent), Triple("Müzik", i.music, Color(0xFF9BA1A5)), Triple("Gizli klasör", i.hidden, Color(0xFF9D7BFF)),
-                    Triple("Çöp kutusu", i.trash, Color(0xFFE08A80)), Triple("Kadraj önbelleği", i.cache + i.engine, Color(0xFF5E656A)), Triple("Diğer uygulamalar ve dosyalar", other, Color(0xFF5A5D66)))
+                val parts = listOf(Triple("Videolar", i.videos, Accent), Triple("Müzik", i.music, Muted), Triple("Gizli klasör", i.hidden, Color(0xFF9D7BFF)),
+                    Triple("Çöp kutusu", i.trash, Kotu), Triple("Kadraj önbelleği", i.cache + i.engine, Color(0xFF5E656A)), Triple("Diğer uygulamalar ve dosyalar", other, Color(0xFF5A5D66)))
                 Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Surf).padding(16.dp)) {
                     Text("${fmtSize(used)} / ${fmtSize(i.total)} dolu", fontSize = 22.sp, fontWeight = FontWeight.Bold)
                     Text("Boş: ${fmtSize(i.free)}", color = Muted)
@@ -158,7 +158,7 @@ fun DupesScreen(vm: LibVM, back: () -> Unit) {
             confirm = false
             val all = groups?.flatten()?.filter { it.path in picked } ?: emptyList()
             scope.launch { val n = withContext(Dispatchers.IO) { all.count { Library.deletePath(ctx, it.path, it.uri) } }; toast(ctx, "$n kopya silindi"); vm.reload() }
-        }) { Text("Sil", color = Color(0xFFE08A80)) } },
+        }) { Text("Sil", color = Kotu) } },
         dismissButton = { TextButton(onClick = { confirm = false }) { Text("Vazgeç") } })
 }
 

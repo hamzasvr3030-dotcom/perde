@@ -109,8 +109,8 @@ data class UiStyle(
                 grad = listOf(0xFF151536, 0xFF030308, 0xFF031A24), radius = 22, floatNav = true, play = PlayLook(art = 3, bg = 1, btn = 4, seek = 3, center = true), btn2 = 0xFF22D3EE),
             UiStyle("Kadraj 3.0", "Gece moru, lavanta-pembe geçiş, Inter yazı", true, 0xFF07060B, 0xFF13111B, 0xFF1E1A2B, 0xFFF4F1FF, 0xFFA9A2C2, 0xFFA78BFA,
                 grad = listOf(0xFF171128, 0xFF07060B, 0xFF1F0D1C), radius = 22, titleWeight = 800, floatNav = true, play = PlayLook(art = 3, bg = 1, btn = 4, seek = 3, center = true), btn2 = 0xFFF472B6),
-            UiStyle("Gece", "Kömür zemin, tek soluk kum rengi, sakin", true, 0xFF121416, 0xFF1D2023, 0xFF24282B, 0xFFE6E8E9, 0xFF9BA1A5, 0xFFCDB07A,
-                radius = 18, titleWeight = 600, titleSize = 34, play = PlayLook(art = 4, bg = 2, btn = 1, seek = 1)),
+            UiStyle("Taş", "Gri zemin, açık karolar, koyu panel", false, 0xFFD9DDDE, 0xFFEFF1F1, 0xFFE1E6E7, 0xFF1E2326, 0xFF50585C, 0xFF2A3034,
+                radius = 22, titleWeight = 600, titleSize = 32, play = PlayLook(art = 4, bg = 3, btn = 1, seek = 1, glass = false)),
         )
     }
 }
@@ -132,7 +132,14 @@ val LocalGlassFg = androidx.compose.runtime.staticCompositionLocalOf { Color.Whi
 val Dark: Boolean get() = St.dark
 val Accent: Color get() = ThemeState.dyn ?: ThemeState.ACCENTS.getOrNull(ThemeState.accentIdx)?.let { Color(it.first) } ?: ThemeState.eco?.takeIf { !Film } ?: Color(St.accent)
 /** Kadraj'ın kendi görünümü seçili mi? */
-val Film: Boolean get() = St.name == "Gece"
+val Film: Boolean get() = St.name == "Taş"
+/** Görüntünün üstünde duran vurgu: koyu zeminde okunsun diye açıktır. */
+val VAccent: Color get() = if (Film) Color(0xFFE3E7E8) else Accent
+val VOnAcc: Color get() = if (Film) Color(0xFF1E2326) else OnAcc
+/** Anlam taşıyan renkler; açık stillerde koyulaşır. */
+val Iyi: Color get() = if (Dark) Color(0xFF94BFAB) else Color(0xFF3B6B58)
+val Kotu: Color get() = if (Dark) Color(0xFFE08A80) else Color(0xFFA3392C)
+val Uyari: Color get() = if (Dark) Color(0xFFCDB07A) else Color(0xFF76571D)
 /** Vurgu rengi üstündeki yazı. */
 val OnAcc: Color get() = if (Accent.luminance() > 0.42f) Color(0xFF121416) else Color.White
 val AccentSoft: Color get() = lerp(Accent, if (Dark) Color.White else Color.Black, 0.45f)

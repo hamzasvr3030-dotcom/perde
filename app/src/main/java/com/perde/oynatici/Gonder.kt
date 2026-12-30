@@ -286,7 +286,7 @@ fun SendScreen(vm: LibVM, back: () -> Unit) {
     LaunchedEffect(Sender.running) { while (Sender.running) { left = Sender.leftMs; delay(1000) } }
     val shape = RoundedCornerShape(24.dp)
     val row = RoundedCornerShape(18.dp)
-    val warn = Color(0xFFCDB07A)
+    val warn = Uyari
     Page("Bilgisayara gönder", back) {
         LazyColumn(contentPadding = PaddingValues(16.dp, 4.dp, 16.dp, 32.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             item {

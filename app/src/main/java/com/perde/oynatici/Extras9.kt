@@ -28,7 +28,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-private val RED = Color(0xFFE08A80)
+private val RED get() = Kotu
 
 /**
  * Seçim modu çubuğu: ekranın altında yüzer. Solda kapat + "N seçildi", ortada "Tümü", sağda işlemler.
@@ -37,7 +37,7 @@ private val RED = Color(0xFFE08A80)
 @Composable
 fun SelBar(count: Int, total: Int, onAll: () -> Unit, onClose: () -> Unit, modifier: Modifier = Modifier, actions: @Composable RowScope.() -> Unit) {
     Column(modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp).shadow(12.dp, RoundedCornerShape(24.dp))
-        .clip(RoundedCornerShape(24.dp)).background(Surf2).padding(horizontal = 6.dp, vertical = 4.dp)) {
+        .clip(RoundedCornerShape(24.dp)).background(if (Film) Surf else Surf2).padding(horizontal = 6.dp, vertical = 4.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onClose) { Icon(Icons.Filled.Close, "Seçimi kapat") }
             Text("$count seçildi", fontWeight = FontWeight.Bold, fontSize = 16.sp, modifier = Modifier.weight(1f))

@@ -257,7 +257,7 @@ fun CleanupScreen(vm: LibVM, back: () -> Unit) {
             confirm = false
             val list = items.filter { it.v.key in picked }.map { it.v }
             scope.launch { val n = withContext(Dispatchers.IO) { list.count { Library.delete(ctx, it) } }; toast(ctx, "$n video silindi"); vm.reload() }
-        }) { Text("Sil", color = Color(0xFFE08A80)) } },
+        }) { Text("Sil", color = Kotu) } },
         dismissButton = { TextButton(onClick = { confirm = false }) { Text("Vazgeç") } })
 }
 
@@ -269,7 +269,7 @@ fun LowSpaceCard(vm: LibVM, go: (Route) -> Unit) {
     if (!low || size < 200L * 1024 * 1024) return
     Row(Modifier.padding(horizontal = 16.dp, vertical = 8.dp).fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Color(0x33FF8A3D))
         .clickable { go(Route.CleanupR) }.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-        Icon(Icons.Filled.Warning, null, tint = Color(0xFFCDB07A))
+        Icon(Icons.Filled.Warning, null, tint = Uyari)
         Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
             Text("Telefonda yer azaldı", fontWeight = FontWeight.Bold)
             Text("İzlediğin eski videoları silerek ${fmtSize(size)} açabilirsin", color = Muted, fontSize = 13.sp)

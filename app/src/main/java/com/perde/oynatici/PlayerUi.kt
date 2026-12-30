@@ -150,7 +150,7 @@ fun PlayerScreen(a: PlayerActivity) {
 
         DoubleTapOverlay(ui)
 
-        if (ui.buffering && !ui.inPip) CircularProgressIndicator(Modifier.align(Alignment.Center).size(56.dp), color = Accent, strokeWidth = 4.dp)
+        if (ui.buffering && !ui.inPip) CircularProgressIndicator(Modifier.align(Alignment.Center).size(56.dp), color = VAccent, strokeWidth = 4.dp)
 
         ui.ind?.let { if (it.kind == "fast") FastPill(Modifier.align(Alignment.TopCenter)) else IndicatorView(it, if (it.kind == "seek") ui.thumb else null, Modifier.align(Alignment.Center)) }
 
@@ -306,12 +306,12 @@ private fun IndicatorView(i: Ind, thumb: ImageBitmap?, m: Modifier) {
     Column(m.clip(RoundedCornerShape(20.dp)).background(Color(0xCC0E0F13)).border(1.dp, Color.White.copy(alpha = 0.12f), RoundedCornerShape(20.dp))
         .padding(horizontal = 20.dp, vertical = 14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         if (thumb != null) Image(thumb, null, Modifier.width(200.dp).aspectRatio(thumb.width.toFloat() / thumb.height).clip(RoundedCornerShape(12.dp)), contentScale = ContentScale.Crop)
-        else Icon(icon, null, tint = Accent, modifier = Modifier.size(34.dp))
+        else Icon(icon, null, tint = VAccent, modifier = Modifier.size(34.dp))
         Spacer(Modifier.height(8.dp))
         Text(i.text, color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
         i.level?.let {
             Spacer(Modifier.height(10.dp))
-            LinearProgressIndicator(progress = { it.coerceIn(0f, 1f) }, modifier = Modifier.width(150.dp).height(5.dp).clip(CircleShape), color = Accent, trackColor = Color(0x44FFFFFF))
+            LinearProgressIndicator(progress = { it.coerceIn(0f, 1f) }, modifier = Modifier.width(150.dp).height(5.dp).clip(CircleShape), color = VAccent, trackColor = Color(0x44FFFFFF))
         }
     }
 }
@@ -325,7 +325,7 @@ private fun Card(m: Modifier, content: @Composable ColumnScope.() -> Unit) {
 
 @Composable
 private fun ErrorCard(a: PlayerActivity, msg: String, m: Modifier) = Card(m) {
-    Icon(Icons.Filled.ErrorOutline, null, tint = Accent, modifier = Modifier.size(40.dp))
+    Icon(Icons.Filled.ErrorOutline, null, tint = VAccent, modifier = Modifier.size(40.dp))
     Spacer(Modifier.height(8.dp))
     Text(msg, color = Color.White, textAlign = TextAlign.Center)
     Spacer(Modifier.height(14.dp))
@@ -337,7 +337,7 @@ private fun ErrorCard(a: PlayerActivity, msg: String, m: Modifier) = Card(m) {
 
 @Composable
 private fun ResumeCard(a: PlayerActivity, pos: Long, m: Modifier) = Card(m) {
-    Icon(Icons.Filled.History, null, tint = Accent, modifier = Modifier.size(36.dp))
+    Icon(Icons.Filled.History, null, tint = VAccent, modifier = Modifier.size(36.dp))
     Spacer(Modifier.height(6.dp))
     Text("Kaldığın yerden devam edilsin mi?", color = Color.White, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
     Text("${fmtTime(pos)} / ${fmtTime(a.ui.dur)}", color = Muted)
@@ -354,11 +354,11 @@ private fun CountdownCard(a: PlayerActivity, n: Int, m: Modifier) {
         .border(1.dp, Color.White.copy(alpha = 0.1f), RoundedCornerShape(20.dp)).padding(16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(contentAlignment = Alignment.Center) {
-                CircularProgressIndicator(progress = { n / 5f }, modifier = Modifier.size(44.dp), color = Accent, trackColor = Color(0x33FFFFFF), strokeWidth = 4.dp)
+                CircularProgressIndicator(progress = { n / 5f }, modifier = Modifier.size(44.dp), color = VAccent, trackColor = Color(0x33FFFFFF), strokeWidth = 4.dp)
                 Text("$n", color = Color.White, fontWeight = FontWeight.Bold)
             }
             Column(Modifier.padding(start = 12.dp)) {
-                Text("Sıradaki", color = Accent, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                Text("Sıradaki", color = VAccent, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                 Text(a.ui.nextTitle, color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis, fontSize = 14.sp)
             }
         }
@@ -374,9 +374,9 @@ private fun CountdownCard(a: PlayerActivity, n: Int, m: Modifier) {
 private fun BusyCard(t: String, p: Float, m: Modifier) = Card(m) {
     Text(t, color = Color.White, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
     Spacer(Modifier.height(12.dp))
-    if (p < 0f) LinearProgressIndicator(modifier = Modifier.width(220.dp).height(6.dp).clip(CircleShape), color = Accent, trackColor = Color(0x33FFFFFF))
+    if (p < 0f) LinearProgressIndicator(modifier = Modifier.width(220.dp).height(6.dp).clip(CircleShape), color = VAccent, trackColor = Color(0x33FFFFFF))
     else {
-        LinearProgressIndicator(progress = { p.coerceIn(0f, 1f) }, modifier = Modifier.width(220.dp).height(6.dp).clip(CircleShape), color = Accent, trackColor = Color(0x33FFFFFF))
+        LinearProgressIndicator(progress = { p.coerceIn(0f, 1f) }, modifier = Modifier.width(220.dp).height(6.dp).clip(CircleShape), color = VAccent, trackColor = Color(0x33FFFFFF))
         Text("%${(p * 100).toInt()}", color = Muted, fontSize = 13.sp, modifier = Modifier.padding(top = 6.dp))
     }
 }
@@ -393,7 +393,7 @@ private fun LockOverlay(a: PlayerActivity) {
             Box(contentAlignment = Alignment.Center) {
                 if (pressing && ui.kids) {
                     val p by produceState(0f) { val t0 = System.currentTimeMillis(); while (true) { value = ((System.currentTimeMillis() - t0) / 3000f).coerceAtMost(1f); delay(30) } }
-                    CircularProgressIndicator(progress = { p }, modifier = Modifier.size(76.dp), color = Accent)
+                    CircularProgressIndicator(progress = { p }, modifier = Modifier.size(76.dp), color = VAccent)
                 }
                 Box(Modifier.size(62.dp).clip(CircleShape).background(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.2f), Color.White.copy(alpha = 0.08f))))
                     .border(1.dp, Color.White.copy(alpha = 0.25f), CircleShape)
@@ -421,12 +421,12 @@ private fun LockOverlay(a: PlayerActivity) {
 
 @Composable
 internal fun CastPanel(a: PlayerActivity) {
-    Column(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(AccentDeep, Color.Black))),
+    Column(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(if (Film) Bobin else AccentDeep, Color.Black))),
         verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
-        Icon(Icons.Filled.CastConnected, null, tint = Accent, modifier = Modifier.size(72.dp))
+        Icon(Icons.Filled.CastConnected, null, tint = VAccent, modifier = Modifier.size(72.dp))
         Spacer(Modifier.height(12.dp))
         Text("${a.ui.castDevice} cihazında oynatılıyor", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-        Text(a.ui.title, color = Muted, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(horizontal = 32.dp))
+        Text(a.ui.title, color = if (Film) PanelSoluk else Muted, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(horizontal = 32.dp))
         Spacer(Modifier.height(16.dp))
         OutlinedButton(onClick = { a.endCast() }) { Text("Yayını durdur") }
     }
@@ -446,8 +446,8 @@ internal fun CastButton() {
 internal fun PillText(text: String, active: Boolean, onClick: () -> Unit) {
     val view = LocalView.current
     Box(Modifier.height(36.dp).clip(CircleShape)
-        .background(if (active) Accent.copy(alpha = 0.3f) else Color.White.copy(alpha = 0.12f))
-        .border(1.dp, if (active) Accent.copy(alpha = 0.8f) else Color.White.copy(alpha = 0.2f), CircleShape)
+        .background(if (active) VAccent.copy(alpha = 0.3f) else Color.White.copy(alpha = 0.12f))
+        .border(1.dp, if (active) VAccent.copy(alpha = 0.8f) else Color.White.copy(alpha = 0.2f), CircleShape)
         .clickable { haptic(view); onClick() }.padding(horizontal = 14.dp), contentAlignment = Alignment.Center) {
         Text(text, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp)
     }
@@ -457,10 +457,10 @@ internal fun PillText(text: String, active: Boolean, onClick: () -> Unit) {
 internal fun BigPlay(playing: Boolean, onClick: () -> Unit) {
     val view = LocalView.current
     // seçili stilin oynat düğmesi (Mavi Gece: eski görünüm)
-    val k = ThemeState.style.play.btn
+    val k = if (Film) 9 else ThemeState.style.play.btn
     if (k != 0) { PlayBtn(k, playing, 78.dp) { haptic(view); onClick() }; return }
     Box(Modifier.size(78.dp).clip(CircleShape)
-        .background(Brush.linearGradient(listOf(AccentSoft, Accent)))
+        .background(Brush.linearGradient(listOf(VAccent, VAccent)))
         .border(2.dp, Color.White.copy(alpha = 0.25f), CircleShape)
         .clickable { haptic(view); onClick() }, contentAlignment = Alignment.Center) {
         AnimatedContent(playing, transitionSpec = { (scaleIn(initialScale = 0.6f) + fadeIn()) togetherWith (scaleOut(targetScale = 0.6f) + fadeOut()) }, label = "pp") { p ->
@@ -524,7 +524,7 @@ private fun Controls(a: PlayerActivity) {
             SeekBar(a)
             if (ui.abA >= 0) Text(
                 if (ui.abB >= 0) "A-B: ${fmtTime(ui.abA)} – ${fmtTime(ui.abB)}" else "A: ${fmtTime(ui.abA)} (B için tekrar dokun)",
-                color = AccentSoft, fontSize = 12.sp)
+                color = VAccent, fontSize = 12.sp)
             if (!ui.casting) Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 GlassButton(Icons.Filled.LockOpen, "Kilitle", 40.dp, 20.dp) { a.lock() }
                 GlassButton(Icons.Filled.AspectRatio, "Görüntü oranı", 40.dp, 20.dp, active = ui.aspect != 0) { a.cycleAspect() }
@@ -562,7 +562,7 @@ internal fun SeekBar(a: PlayerActivity) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(fmtTime(drag?.let { (it * ui.dur).toLong() } ?: ui.pos), color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Medium, modifier = Modifier.width(60.dp))
                 Box(Modifier.weight(1f).padding(horizontal = 8.dp)) {
-                    SeekLine(drag ?: frac, active = Accent, track = Color(0x44FFFFFF),
+                    SeekLine(drag ?: frac, active = VAccent, track = Color(0x44FFFFFF),
                         thick = when (ThemeState.style.play.seek) { 1 -> 6.dp; 2 -> 2.dp; else -> 4.dp }, knob = ThemeState.style.play.seek != 2,
                         marks = marks.map { (f, isBm) -> f to (if (isBm) Color(0xFFCDB07A) else Color.White) },
                         onDrag = { drag = it; ui.poke++; a.scrubTo((it * ui.dur).toLong()) },
@@ -607,9 +607,9 @@ fun Tile(icon: ImageVector, label: String, active: Boolean = false, onClick: () 
     val view = LocalView.current
     Column(Modifier.width(100.dp).clip(RoundedCornerShape(18.dp))
         .background(if (active) Brush.verticalGradient(listOf(Accent.copy(alpha = 0.35f), Accent.copy(alpha = 0.15f))) else Brush.verticalGradient(listOf(Surf2, Surf2)))
-        .border(1.dp, if (active) Accent.copy(alpha = 0.6f) else Color.White.copy(alpha = 0.06f), RoundedCornerShape(18.dp))
+        .border(1.dp, if (active) Accent.copy(alpha = 0.6f) else Ink.copy(alpha = 0.06f), RoundedCornerShape(18.dp))
         .clickable { haptic(view); onClick() }.padding(vertical = 14.dp, horizontal = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Icon(icon, null, tint = if (active) Accent else Color.White)
+        Icon(icon, null, tint = if (active) Accent else Ink)
         Spacer(Modifier.height(6.dp))
         Text(label, fontSize = 12.sp, textAlign = TextAlign.Center, maxLines = 2, lineHeight = 14.sp)
     }
@@ -727,7 +727,7 @@ private fun OnlineSubsSheet(a: PlayerActivity) {
     Spacer(Modifier.height(8.dp))
     when {
         loading -> LinearProgressIndicator(Modifier.fillMaxWidth(), color = Accent)
-        err != null -> Text("Hata: $err", color = Color(0xFFE08A80))
+        err != null -> Text("Hata: $err", color = Kotu)
         res?.isEmpty() == true -> Text("Sonuç bulunamadı. Adı kısaltmayı dene.", color = Muted)
     }
     res?.forEach { r ->
@@ -948,7 +948,7 @@ private fun BookmarksSheet(a: PlayerActivity) {
     if (list.isEmpty()) Text("Henüz not yok. Videonun önemli anlarına not yaz; dokununca o ana gider, ilerleme çubuğunda sarı işaret olarak görünür.", color = Muted, modifier = Modifier.padding(top = 12.dp))
     list.forEach { b ->
         Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { a.seekTo(b.t); ui.sheet = null }.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Filled.Bookmark, null, tint = Color(0xFFCDB07A))
+            Icon(Icons.Filled.Bookmark, null, tint = Accent)
             Text(fmtTime(b.t), color = Accent, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 10.dp))
             Text(b.label, Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
             IconButton(onClick = { Bookmarks.remove(ui.key, b.t); ui.bmVer++ }) { Icon(Icons.Filled.Close, "Sil", tint = Muted) }

@@ -137,10 +137,10 @@ fun Thumb(v: Video, modifier: Modifier, showNew: Boolean = true) {
         val d = Prefs.dur(v.key); val p = Prefs.pos(v.key)
         if (d > 0 && p > 0) {
             Box(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(3.dp).background(Color(0x66FFFFFF))) {
-                Box(Modifier.fillMaxWidth((p.toFloat() / d).coerceIn(0f, 1f)).fillMaxHeight().background(Accent))
+                Box(Modifier.fillMaxWidth((p.toFloat() / d).coerceIn(0f, 1f)).fillMaxHeight().background(VAccent))
             }
         }
-        if (showNew && v.isNew) Text("YENİ", color = Color(0xFF121416), fontSize = 10.sp, fontWeight = FontWeight.Black,
+        if (showNew && v.isNew) Text("YENİ", color = OnAcc, fontSize = 10.sp, fontWeight = FontWeight.Black,
             modifier = Modifier.align(Alignment.TopStart).padding(5.dp).clip(RoundedCornerShape(6.dp)).background(Accent).padding(horizontal = 5.dp, vertical = 1.dp))
         if (Favs.has(v.key)) Icon(Icons.Filled.Favorite, null, tint = Color(0xFFD69A83), modifier = Modifier.align(Alignment.TopEnd).padding(5.dp).size(16.dp))
     }
@@ -181,7 +181,7 @@ fun VideoCard(v: Video, selected: Boolean, selecting: Boolean, onClick: () -> Un
 @Composable
 private fun SelectMark(on: Boolean, m: Modifier) {
     Box(m.size(24.dp).clip(CircleShape).background(if (on) Accent else Color(0x99000000)).border(2.dp, Color.White, CircleShape), contentAlignment = Alignment.Center) {
-        if (on) Icon(Icons.Filled.Check, null, tint = Color(0xFF121416), modifier = Modifier.size(16.dp))
+        if (on) Icon(Icons.Filled.Check, null, tint = OnAcc, modifier = Modifier.size(16.dp))
     }
 }
 
@@ -242,7 +242,7 @@ private fun FolderRow(f: Folder, onClick: () -> Unit, onLong: () -> Unit) {
             }
             Text("${f.videos.size} video · ${fmtSize(f.size)}", fontSize = 13.sp, color = Muted)
         }
-        if (newCount > 0) Badge(containerColor = Accent) { Text("$newCount yeni", color = Color(0xFF121416)) }
+        if (newCount > 0) Badge(containerColor = Accent) { Text("$newCount yeni", color = OnAcc) }
         IconButton(onClick = onLong) { Icon(Icons.Filled.MoreHoriz, "Seçenekler", tint = Muted) }
     }
 }
@@ -289,7 +289,7 @@ internal fun FolderActions(f: Folder, vm: LibVM, dismiss: () -> Unit, open: () -
                 Thread { Library.hideFolder(ctx, f.path); android.os.Handler(android.os.Looper.getMainLooper()).post { vm.reload(); toast(ctx, "Klasör gizlendi. Yalnızca Daha fazla → Gizlenen klasörler'de görünür.") } }.start()
             }
             ActionItem(Icons.Filled.Lock, "Tüm videoları gizli klasöre taşı") { dialog = 3 }
-            ActionItem(Icons.Filled.Delete, "Klasördeki videoları sil", Color(0xFFE08A80)) { dialog = 2 }
+            ActionItem(Icons.Filled.Delete, "Klasördeki videoları sil", Kotu) { dialog = 2 }
         }
     }
     when (dialog) {
@@ -309,7 +309,7 @@ internal fun FolderActions(f: Folder, vm: LibVM, dismiss: () -> Unit, open: () -
             confirmButton = { TextButton(onClick = {
                 scope.launch { val n = withContext(Dispatchers.IO) { f.videos.count { Library.delete(ctx, it) } }; toast(ctx, "$n video silindi"); vm.reload() }
                 dismiss()
-            }) { Text("Sil", color = Color(0xFFE08A80)) } },
+            }) { Text("Sil", color = Kotu) } },
             dismissButton = { TextButton(onClick = dismiss) { Text("Vazgeç") } })
         3 -> AlertDialog(onDismissRequest = dismiss, title = { Text("Gizli klasöre taşınsın mı?") },
             text = { Text("${f.videos.size} video galeriden gizlenir; sadece Kadraj'daki şifreli Gizli klasörde görünür.\n\nDikkat: Kadraj kaldırılırsa gizli videolar da silinir.") },
@@ -358,7 +358,7 @@ fun VideoActions(v: Video, vm: LibVM, dismiss: () -> Unit, play: () -> Unit) {
             ActionItem(Icons.Filled.FileCopy, "Başka klasöre kopyala") { dialog = 7 }
             ActionItem(Icons.Filled.Lock, "Gizli klasöre taşı") { dialog = 4 }
             ActionItem(Icons.Filled.Info, "Özellikler") { dialog = 3 }
-            ActionItem(Icons.Filled.Delete, "Sil", Color(0xFFE08A80)) { dialog = 2 }
+            ActionItem(Icons.Filled.Delete, "Sil", Kotu) { dialog = 2 }
         }
     }
     when (dialog) {
@@ -375,7 +375,7 @@ fun VideoActions(v: Video, vm: LibVM, dismiss: () -> Unit, play: () -> Unit) {
         }
         2 -> AlertDialog(onDismissRequest = dismiss, title = { Text("Video silinsin mi?") },
             text = { Text(if (Prefs.useTrash) "\"${v.title}\" çöp kutusuna taşınacak (30 gün saklanır)." else "\"${v.title}\" kalıcı olarak silinecek.") },
-            confirmButton = { TextButton(onClick = { bg({ Library.delete(ctx, v) }, "Silindi", "Silinemedi") }) { Text("Sil", color = Color(0xFFE08A80)) } },
+            confirmButton = { TextButton(onClick = { bg({ Library.delete(ctx, v) }, "Silindi", "Silinemedi") }) { Text("Sil", color = Kotu) } },
             dismissButton = { TextButton(onClick = dismiss) { Text("Vazgeç") } })
         3 -> AlertDialog(onDismissRequest = dismiss, title = { Text("Özellikler") }, confirmButton = { TextButton(onClick = dismiss) { Text("Tamam") } },
             text = {
@@ -502,7 +502,7 @@ fun VideoList(videos: List<Video>, vm: LibVM, title: String, back: () -> Unit, e
                         DropdownMenuItem({ Text("Taşı") }, { more = false; dialog = 2 }, leadingIcon = { Icon(Icons.Filled.DriveFileMove, null) })
                         DropdownMenuItem({ Text("Kopyala") }, { more = false; dialog = 3 }, leadingIcon = { Icon(Icons.Filled.FileCopy, null) })
                         DropdownMenuItem({ Text("Gizli klasöre taşı") }, { more = false; dialog = 4 }, leadingIcon = { Icon(Icons.Filled.Lock, null) })
-                        DropdownMenuItem({ Text("Sil", color = Color(0xFFE08A80)) }, { more = false; dialog = 5 }, leadingIcon = { Icon(Icons.Filled.Delete, null, tint = Color(0xFFE08A80)) })
+                        DropdownMenuItem({ Text("Sil", color = Kotu) }, { more = false; dialog = 5 }, leadingIcon = { Icon(Icons.Filled.Delete, null, tint = Kotu) })
                     }
                 }
             } else extraActions()
@@ -540,7 +540,7 @@ fun VideoList(videos: List<Video>, vm: LibVM, title: String, back: () -> Unit, e
             confirmButton = { TextButton(onClick = {
                 val l = pickedVideos(); close()
                 scope.launch { val n = withContext(Dispatchers.IO) { l.count { Library.delete(ctx, it) } }; toast(ctx, "$n video silindi"); vm.reload() }
-            }) { Text("Sil", color = Color(0xFFE08A80)) } },
+            }) { Text("Sil", color = Kotu) } },
             dismissButton = { TextButton(onClick = { dialog = 0 }) { Text("Vazgeç") } })
     }
 }
@@ -610,7 +610,7 @@ fun PlaylistsScreen(vm: LibVM, go: (Route) -> Unit, back: () -> Unit) {
     var lists by remember { mutableStateOf(Playlists.all()) }
     var creating by remember { mutableStateOf(false) }
     Page("Listeler", back, fab = {
-        ExtendedFloatingActionButton(onClick = { creating = true }, icon = { Icon(Icons.Filled.Add, null) }, text = { Text("Yeni liste") }, containerColor = Accent, contentColor = Color(0xFF121416))
+        ExtendedFloatingActionButton(onClick = { creating = true }, icon = { Icon(Icons.Filled.Add, null) }, text = { Text("Yeni liste") }, containerColor = Accent, contentColor = OnAcc)
     }) {
         if (lists.isEmpty()) Empty(Icons.AutoMirrored.Filled.PlaylistPlay, "Henüz liste yok.\nVideo ve şarkıları listelere ekleyerek kendi izleme/çalma listelerini oluştur.")
         else LazyColumn(contentPadding = PaddingValues(bottom = 90.dp)) {
@@ -701,7 +701,7 @@ fun PlaylistScreen(vm: LibVM, id: Long, back: () -> Unit) {
             if (picked.isNotEmpty()) SelBar(picked.size, pl.items.size, { if (picked.size >= pl.items.size) picked.clear() else { picked.clear(); picked.addAll(pl.items.indices) } }, { picked.clear() },
                 Modifier.align(Alignment.BottomCenter)) {
                 SelAction(Icons.Filled.PlayArrow, "Oynat") { val ks = picked.sorted().map { pl.items[it] }; picked.clear(); playKeys(ctx, ks, 0) }
-                SelAction(Icons.Filled.Close, "Listeden çıkar", Color(0xFFE08A80)) {
+                SelAction(Icons.Filled.Close, "Listeden çıkar", Kotu) {
                     val ks = picked.map { pl.items[it] }.toSet(); picked.clear()
                     ks.forEach { Playlists.remove(id, it) }; p = Playlists.get(id); toast(ctx, "${ks.size} öğe çıkarıldı")
                 }
@@ -716,7 +716,7 @@ fun PlaylistScreen(vm: LibVM, id: Long, back: () -> Unit) {
             dismissButton = { TextButton(onClick = { renaming = false }) { Text("Vazgeç") } })
     }
     if (deleting) AlertDialog(onDismissRequest = { deleting = false }, title = { Text("Liste silinsin mi?") }, text = { Text("Dosyalar silinmez, sadece liste kaldırılır.") },
-        confirmButton = { TextButton(onClick = { Playlists.delete(id); deleting = false; back() }) { Text("Sil", color = Color(0xFFE08A80)) } },
+        confirmButton = { TextButton(onClick = { Playlists.delete(id); deleting = false; back() }) { Text("Sil", color = Kotu) } },
         dismissButton = { TextButton(onClick = { deleting = false }) { Text("Vazgeç") } })
 }
 
@@ -771,9 +771,9 @@ internal fun FolderTile(f: Folder, onClick: () -> Unit, onLong: () -> Unit) {
         Text(if (done > 0) "$done/${f.videos.size} izlendi · ${fmtSize(f.size)}" else "${f.videos.size} video · ${fmtSize(f.size)}", maxLines = 1, color = Muted, fontSize = 12.sp)
         if (done > 0) Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.weight(1f).height(4.dp).clip(CircleShape).background(Surf2)) {
-                Box(Modifier.fillMaxWidth(frac).fillMaxHeight().clip(CircleShape).background(if (frac >= 1f) Color(0xFF94BFAB) else Accent))
+                Box(Modifier.fillMaxWidth(frac).fillMaxHeight().clip(CircleShape).background(if (frac >= 1f) Iyi else Accent))
             }
-            Text(if (frac >= 1f) "  bitti" else "  %${(frac * 100).toInt()}", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = if (frac >= 1f) Color(0xFF94BFAB) else Accent)
+            Text(if (frac >= 1f) "  bitti" else "  %${(frac * 100).toInt()}", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = if (frac >= 1f) Iyi else Accent)
         }
     }
 }

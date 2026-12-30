@@ -219,7 +219,7 @@ fun YayinScreen(go: (Route) -> Unit, back: () -> Unit) {
                 }
             }
             if (!Kopru.enabled) item {
-                Text("Köprü kapalı: yayınlar bilgisayara gitmiyor. Daha fazla ekranındaki Köprü kartından aç.", color = Color(0xFFCDB07A), fontSize = 13.sp, modifier = Modifier.padding(horizontal = 4.dp))
+                Text("Köprü kapalı: yayınlar bilgisayara gitmiyor. Daha fazla ekranındaki Köprü kartından aç.", color = Accent, fontSize = 13.sp, modifier = Modifier.padding(horizontal = 4.dp))
             }
             if (list.isEmpty()) item {
                 Column(Modifier.fillMaxWidth().padding(vertical = 56.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -242,8 +242,8 @@ fun YayinScreen(go: (Route) -> Unit, back: () -> Unit) {
                         Box(Modifier.fillMaxWidth((x.kalinan.toFloat() / x.sure).coerceIn(0f, 1f)).fillMaxHeight().background(Accent))
                     }
                     Row(Modifier.padding(start = 14.dp, end = 4.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        if (x.cihaz == "pc") YayinChip("Bilgisayar", Icons.Filled.Computer, Color(0xFF9BA1A5)) else YayinChip("Telefon", Icons.Filled.Smartphone)
-                        if (x.url.isEmpty()) YayinChip("Bağlantısız", Icons.Filled.LinkOff, Color(0xFFCDB07A))
+                        if (x.cihaz == "pc") YayinChip("Bilgisayar", Icons.Filled.Computer, Muted) else YayinChip("Telefon", Icons.Filled.Smartphone)
+                        if (x.url.isEmpty()) YayinChip("Bağlantısız", Icons.Filled.LinkOff, Uyari)
                         Spacer(Modifier.weight(1f))
                         if (Yayin.playKey(x)?.startsWith("http") == true) IconButton(onClick = {
                             Dl.addSingles(ctx, listOf(Triple(x.url, x.baslik, x.kapak.ifEmpty { null })), DlOpts.defaults(!x.video)); toast(ctx, "İndirme başladı")

@@ -99,7 +99,7 @@ private fun AddFollowSheet(dismiss: () -> Unit) {
                 }
                 Switch(all, { all = it })
             }
-            err?.let { Text(it, color = Color(0xFFE08A80), fontSize = 13.sp, modifier = Modifier.padding(top = 10.dp)) }
+            err?.let { Text(it, color = Kotu, fontSize = 13.sp, modifier = Modifier.padding(top = 10.dp)) }
             Button(enabled = !busy && url.isNotBlank(), modifier = Modifier.fillMaxWidth().padding(top = 16.dp), onClick = {
                 busy = true; err = null
                 scope.launch {

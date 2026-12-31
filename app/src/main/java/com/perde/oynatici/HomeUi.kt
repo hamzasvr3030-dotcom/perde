@@ -69,7 +69,8 @@ fun Page(title: String, back: (() -> Unit)?, actions: @Composable RowScope.() ->
         topBar = {
             val st = ThemeState.style
             Row(Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.statusBars)
-                .padding(start = if (back != null) 4.dp else 18.dp, top = 10.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                .padding(start = if (back != null) 4.dp else 0.dp, top = 8.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (back == null) { UstCubuk(AppState.tab) { ActionPill(actions) }; return@Row }
                 if (back != null) IconButton(onClick = back) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Geri") }
                 Text(title, Modifier.weight(1f).padding(start = if (back != null) 4.dp else 0.dp), maxLines = 1, overflow = TextOverflow.Ellipsis,
                     fontWeight = FontWeight(st.titleWeight), fontFamily = Yazi4.Baslik,
@@ -83,8 +84,8 @@ fun Page(title: String, back: (() -> Unit)?, actions: @Composable RowScope.() ->
 @Composable
 fun Empty(icon: ImageVector, text: String) {
     Column(Modifier.fillMaxSize().padding(32.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(Modifier.size(96.dp).clip(CircleShape).background(AccentDeep), contentAlignment = Alignment.Center) {
-            Icon(icon, null, tint = Accent, modifier = Modifier.size(48.dp))
+        Box(Modifier.size(96.dp).clip(CircleShape).background(Surf2), contentAlignment = Alignment.Center) {
+            Icon(icon, null, tint = Accent, modifier = Modifier.size(44.dp))
         }
         Spacer(Modifier.height(14.dp))
         Text(text, textAlign = TextAlign.Center, color = Muted)
@@ -124,9 +125,9 @@ fun GridToggle(onChange: () -> Unit) {
 }
 
 @Composable
-fun Thumb(v: Video, modifier: Modifier, showNew: Boolean = true) {
+fun Thumb(v: Video, modifier: Modifier, showNew: Boolean = true, kose: Int = 16) {
     val ctx = LocalContext.current
-    Box(modifier.clip(RoundedCornerShape(12.dp)).background(Surf2)) {
+    Box(modifier.clip(RoundedCornerShape(kose.dp)).background(Surf2)) {
         if (Film) Afis(v.title, Modifier.fillMaxSize())
         AsyncImage(
             model = remember(v.uri) { ImageRequest.Builder(ctx).data(v.uri).videoFramePercent(0.1).build() },
@@ -135,14 +136,14 @@ fun Thumb(v: Video, modifier: Modifier, showNew: Boolean = true) {
         if (v.duration > 0) Text(fmtTime(v.duration), color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Medium,
             modifier = Modifier.align(Alignment.BottomEnd).padding(5.dp).clip(RoundedCornerShape(6.dp)).background(Color(0xB3000000)).padding(horizontal = 5.dp, vertical = 1.dp))
         val d = Prefs.dur(v.key); val p = Prefs.pos(v.key)
-        if (d > 0 && p > 0) {
+        if (kose > 0 && d > 0 && p > 0) {
             Box(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(3.dp).background(Color(0x66FFFFFF))) {
                 Box(Modifier.fillMaxWidth((p.toFloat() / d).coerceIn(0f, 1f)).fillMaxHeight().background(VAccent))
             }
         }
         if (showNew && v.isNew) Text("YENİ", color = OnAcc, fontSize = 10.sp, fontWeight = FontWeight.Black,
             modifier = Modifier.align(Alignment.TopStart).padding(5.dp).clip(RoundedCornerShape(6.dp)).background(Accent).padding(horizontal = 5.dp, vertical = 1.dp))
-        if (Favs.has(v.key)) Icon(Icons.Filled.Favorite, null, tint = Color(0xFFD69A83), modifier = Modifier.align(Alignment.TopEnd).padding(5.dp).size(16.dp))
+        if (Favs.has(v.key)) if (kose > 0) Icon(Icons.Filled.Favorite, null, tint = Color.White, modifier = Modifier.align(Alignment.TopEnd).padding(5.dp).size(16.dp))
     }
 }
 
@@ -760,7 +761,7 @@ private fun ContinueCard(v: Video, onClick: () -> Unit) {
 internal fun FolderTile(f: Folder, onClick: () -> Unit, onLong: () -> Unit) {
     val newCount = f.videos.count { it.isNew }
     val (done, frac) = folderProgress(f.videos)
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Surf).combinedClickable(onClick = onClick, onLongClick = onLong).padding(10.dp)) {
+    Column(Modifier.fillMaxWidth().kadrajKaro(28, golge = 4.dp).combinedClickable(onClick = onClick, onLongClick = onLong).padding(10.dp)) {
         Box {
             Thumb(f.videos.maxBy { it.dateAdded }.copy(duration = 0), Modifier.fillMaxWidth().aspectRatio(16 / 10f), showNew = false)
             if (newCount > 0) Text("$newCount YENİ", color = OnAcc, fontSize = 10.sp, fontWeight = FontWeight.Black,

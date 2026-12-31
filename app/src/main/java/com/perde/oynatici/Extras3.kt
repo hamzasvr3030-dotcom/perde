@@ -395,7 +395,7 @@ class MusicWidget : AppWidgetProvider() {
             val a = art
             if (active && a != null && artKey == NowState.key) { v.setImageViewBitmap(R.id.mw_art, a); v.setImageViewBitmap(R.id.mw_bg, a) }
             else { v.setImageViewResource(R.id.mw_art, R.drawable.w4_afis); v.setImageViewResource(R.id.mw_bg, android.R.color.transparent) }
-            v.setImageViewResource(R.id.mw_play, if (p?.isPlaying == true) R.drawable.ic_pause else R.drawable.ic_play)
+            v.setImageViewResource(R.id.mw_play, if (p?.isPlaying == true) R.drawable.ic_pause_dark else R.drawable.ic_play_dark)
             v.setImageViewResource(R.id.mw_shuffle, if (p?.shuffleModeEnabled == true) R.drawable.ic_shuffle_on else R.drawable.ic_shuffle)
             v.setImageViewResource(R.id.mw_repeat, when (p?.repeatMode) { androidx.media3.common.Player.REPEAT_MODE_ALL -> R.drawable.ic_repeat_on; androidx.media3.common.Player.REPEAT_MODE_ONE -> R.drawable.ic_repeat_one; else -> R.drawable.ic_repeat })
             v.setImageViewResource(R.id.mw_fav, if (active && Favs.has(NowState.key)) R.drawable.ic_heart_on else R.drawable.ic_heart)

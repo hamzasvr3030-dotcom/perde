@@ -21,6 +21,7 @@ class DevamWidget : AppWidgetProvider() {
             val k = Prefs.lastKey; val p = Prefs.pos(k); val d = Prefs.dur(k)
             setTextViewText(R.id.dv_ad, if (k.isEmpty()) "Kadraj" else Prefs.lastTitle.ifEmpty { "Video" })
             setTextViewText(R.id.dv_alt, if (k.isEmpty()) "Bir video aç, burada kalsın" else if (d > p && p > 0) "${((d - p) / 60_000).coerceAtLeast(1)} dk kaldı" else "Baştan izle")
+            setProgressBar(R.id.dv_cubuk, 100, if (d > 0) (p * 100 / d).toInt() else 0, false)
             kare(k, p)?.let { setImageViewBitmap(R.id.dv_img, it) } ?: setImageViewResource(R.id.dv_img, R.drawable.w4_afis)
             val ana = PendingIntent.getActivity(c, 51, Intent(c, MainActivity::class.java).putExtra("tab", 0).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP), IMM)
             setOnClickPendingIntent(R.id.dv, ana)
@@ -37,9 +38,10 @@ class InerWidget : AppWidgetProvider() {
         private var son = ""
         fun yenile(c: Context, zorla: Boolean = false) { val id = idler(c, InerWidget::class.java); if (id.isEmpty()) return; val y = "${yuzde()}-${Dl.activeCount}"; if (y == son && !zorla) return; son = y; runCatching { AppWidgetManager.getInstance(c).updateAppWidget(id, kur(c)) } }
         private fun yuzde(): Int = Dl.jobs.filter { it.state == Job.RUN }.let { if (it.isEmpty()) -1 else (it.map { j -> j.progress }.average() * 100).toInt() }
+        private fun halka(o: Float) = Bitmap.createBitmap(300, 300, Bitmap.Config.ARGB_8888).also { b -> val c = android.graphics.Canvas(b); val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { style = android.graphics.Paint.Style.STROKE; strokeWidth = 20f; strokeCap = android.graphics.Paint.Cap.ROUND; color = 0x33FFFFFF }; val r = android.graphics.RectF(16f, 16f, 284f, 284f); c.drawArc(r, 0f, 360f, false, p); if (o > 0) { p.color = 0xFF7FD6E2.toInt(); c.drawArc(r, -90f, 360 * o, false, p) } }
         fun kur(c: Context, y: Int = yuzde(), n: Int = Dl.activeCount): RemoteViews = RemoteViews(c.packageName, R.layout.w4_iner).apply {
             setTextViewText(R.id.wi_ust, if (y >= 0) (if (n > 1) "$n dosya iniyor" else "İniyor") else if (n > 0) "Bekliyor" else "İndirme yok")
-            setTextViewText(R.id.wi_yuz, if (y >= 0) "%$y" else if (n > 0) "$n dosya" else "Boş"); setProgressBar(R.id.wi_cubuk, 100, y.coerceAtLeast(0), false)
+            setTextViewText(R.id.wi_yuz, if (y >= 0) "%$y" else if (n > 0) "$n dosya" else "Boş"); setImageViewBitmap(R.id.wi_halka, halka(y / 100f))
             setOnClickPendingIntent(R.id.wi, PendingIntent.getActivity(c, 53, Intent(c, MainActivity::class.java).putExtra("openDownloads", true).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP), IMM))
         }
     }

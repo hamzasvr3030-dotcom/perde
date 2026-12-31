@@ -195,7 +195,7 @@ object CoverTint {
 /** Başlıktaki simgeleri tek bir yuvarlak grupta toplar. */
 @Composable
 fun ActionPill(content: @Composable RowScope.() -> Unit) {
-    Row(Modifier.padding(end = 10.dp).clip(RoundedCornerShape(16.dp)).background(Surf2), verticalAlignment = Alignment.CenterVertically, content = content)
+    Row(Modifier.padding(end = if (Film) 0.dp else 10.dp).clip(CircleShape).background(if (Film) CamBeyaz else Surf2), verticalAlignment = Alignment.CenterVertically, content = content)
 }
 
 @Composable
@@ -211,8 +211,8 @@ fun BigHeader(title: String, kicker: String? = null, actions: @Composable RowSco
 
 @Composable
 fun Pill(text: String, on: Boolean, onClick: () -> Unit) {
-    Text(text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = if (on) OnAcc else Ink.copy(alpha = 0.85f),
-        modifier = Modifier.clip(CircleShape).background(if (on) Accent else Surf2).clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 9.dp))
+    Text(text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = if (on) AnaYazi else Ink.copy(alpha = 0.85f),
+        modifier = Modifier.clip(CircleShape).background(if (on) AnaRenk else Surf2).clickable(onClick = onClick).padding(horizontal = 17.dp, vertical = 11.dp))
 }
 
 @Composable

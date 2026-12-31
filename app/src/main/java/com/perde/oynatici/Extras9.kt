@@ -36,8 +36,8 @@ private val RED get() = Kotu
  */
 @Composable
 fun SelBar(count: Int, total: Int, onAll: () -> Unit, onClose: () -> Unit, modifier: Modifier = Modifier, actions: @Composable RowScope.() -> Unit) {
-    Column(modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp).shadow(12.dp, RoundedCornerShape(24.dp))
-        .clip(RoundedCornerShape(24.dp)).background(if (Film) Surf else Surf2).padding(horizontal = 6.dp, vertical = 4.dp)) {
+    Column(modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp).shadow(12.dp, RoundedCornerShape(30.dp))
+        .clip(RoundedCornerShape(30.dp)).background(Surf2).padding(horizontal = 6.dp, vertical = 4.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onClose) { Icon(Icons.Filled.Close, "Seçimi kapat") }
             Text("$count seçildi", fontWeight = FontWeight.Bold, fontSize = 16.sp, modifier = Modifier.weight(1f))

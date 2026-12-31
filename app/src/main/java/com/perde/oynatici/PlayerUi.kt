@@ -457,10 +457,10 @@ internal fun PillText(text: String, active: Boolean, onClick: () -> Unit) {
 internal fun BigPlay(playing: Boolean, onClick: () -> Unit) {
     val view = LocalView.current
     // seçili stilin oynat düğmesi (Mavi Gece: eski görünüm)
-    val k = if (Film) 9 else ThemeState.style.play.btn
+    val k = if (Film) 0 else ThemeState.style.play.btn
     if (k != 0) { PlayBtn(k, playing, 78.dp) { haptic(view); onClick() }; return }
     Box(Modifier.size(78.dp).clip(CircleShape)
-        .background(Brush.linearGradient(listOf(VAccent, VAccent)))
+        .background(if (Film) Brush.linearGradient(listOf(Color.White, Color.White)) else Brush.linearGradient(listOf(VAccent, VAccent)))
         .border(2.dp, Color.White.copy(alpha = 0.25f), CircleShape)
         .clickable { haptic(view); onClick() }, contentAlignment = Alignment.Center) {
         AnimatedContent(playing, transitionSpec = { (scaleIn(initialScale = 0.6f) + fadeIn()) togetherWith (scaleOut(targetScale = 0.6f) + fadeOut()) }, label = "pp") { p ->

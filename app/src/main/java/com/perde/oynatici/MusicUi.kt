@@ -90,7 +90,7 @@ fun ArtImage(key: String, uri: Uri?, path: String?, modifier: Modifier, shape: S
     Box(modifier.clip(shape).background(Brush.linearGradient(listOf(AccentDeep, Surf2))), contentAlignment = Alignment.Center) {
         val b = bmp
         if (b != null) Image(b, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-        else Icon(Icons.Filled.MusicNote, null, tint = Accent.copy(alpha = 0.8f), modifier = Modifier.fillMaxSize(0.45f))
+        else if (Film) Kureler(Modifier.fillMaxSize()) else Icon(Icons.Filled.MusicNote, null, tint = Accent.copy(alpha = 0.8f), modifier = Modifier.fillMaxSize(0.45f))
     }
 }
 
@@ -167,12 +167,14 @@ fun MusicScreen(vm: LibVM, go: (Route) -> Unit) {
     val songs = vm.songs
     val picked = remember { mutableStateListOf<String>() }
     LaunchedEffect(tab) { picked.clear() }
-    Page("Müzik", null, actions = {
+    Page("Müzik", null, actions = { var ac by remember { mutableStateOf(false) }
         IconButton(onClick = { go(Route.MusicSearch) }) { Icon(Icons.Filled.Search, "Ara") }
-        IconButton(onClick = { AppState.eqSheet = true }) { Icon(Icons.Filled.Equalizer, "Ekolayzer") }
-        IconButton(onClick = { go(Route.SettingsPage(1)) }) { Icon(Icons.Filled.Settings, "Müzik ayarları") }
-        IconButton(onClick = { go(Route.ListenHistR) }) { Icon(Icons.Filled.History, "Dinleme geçmişi") }
-        IconButton(onClick = { if (songs.isNotEmpty()) { Engine.playSongs(ctx, songs, songs.indices.random(), shuffle = true); AppState.showNow = true } }) { Icon(Icons.Filled.Shuffle, "Karışık çal") }
+        Box { IconButton(onClick = { ac = true }) { Icon(Icons.Filled.MoreHoriz, "Diğer") }
+            DropdownMenu(ac, { ac = false }) {
+                DropdownMenuItem({ Text("Karışık çal") }, { ac = false; if (songs.isNotEmpty()) { Engine.playSongs(ctx, songs, songs.indices.random(), shuffle = true); AppState.showNow = true } }, leadingIcon = { Icon(Icons.Filled.Shuffle, null) })
+                DropdownMenuItem({ Text("Ekolayzer") }, { ac = false; AppState.eqSheet = true }, leadingIcon = { Icon(Icons.Filled.Equalizer, null) })
+                DropdownMenuItem({ Text("Dinleme geçmişi") }, { ac = false; go(Route.ListenHistR) }, leadingIcon = { Icon(Icons.Filled.History, null) })
+                DropdownMenuItem({ Text("Müzik ayarları") }, { ac = false; go(Route.SettingsPage(1)) }, leadingIcon = { Icon(Icons.Filled.Settings, null) }) } }
     }) {
         Column {
             val tabs = listOf("Senin için", "Şarkılar", "Albümler", "Sanatçılar", "Klasörler", "Listeler")
@@ -412,7 +414,7 @@ fun MiniPlayer(open: () -> Unit) {
     val scope = rememberCoroutineScope()
     val dx = remember { androidx.compose.animation.core.Animatable(0f) }
     val wPx = with(androidx.compose.ui.platform.LocalDensity.current) { 120.dp.toPx() }
-    Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp).clip(RoundedCornerShape(18.dp)).background(Surf2).clickable(onClick = open)
+    Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp).kadrajKaro(if (Film) 28 else 18, golge = 10.dp).clickable(onClick = open)
         .pointerInput(Unit) {
             detectHorizontalDragGestures(
                 onDragEnd = {

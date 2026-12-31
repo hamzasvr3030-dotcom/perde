@@ -309,7 +309,7 @@ private fun Shell(vm: LibVM) {
         bottomBar = {
             Column {
                 MiniPlayer { AppState.showNow = true }
-                AltCubuk(tab) { i -> if (tab == i) { while (stack.size > 1) stack.removeAt(stack.lastIndex) } else AppState.tab = i }
+Spacer(Modifier.navigationBarsPadding())
             }
         }
     ) { pad ->

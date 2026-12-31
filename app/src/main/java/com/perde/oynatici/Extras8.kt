@@ -54,7 +54,7 @@ fun SeekLine(frac: Float, modifier: Modifier = Modifier, active: Color = Color.W
         drawRoundRect(track, Offset(0f, y - th / 2), Size(size.width, th), cr)
         drawRoundRect(active, Offset(0f, y - th / 2), Size(size.width * f, th), cr)
         marks.forEach { (m, c) -> drawCircle(c, 2.5.dp.toPx(), Offset(size.width * m, y - th / 2 - 5.dp.toPx())) }
-        if (r.toPx() > 0f) drawCircle(active, r.toPx(), Offset(size.width * f, y))
+        if (r.toPx() > 0f) drawCircle(if (Film) Color.White else active, if (Film) r.toPx() * 1.3f else r.toPx(), Offset(size.width * f, y))
         else drawRect(active, Offset(size.width * f - 1.dp.toPx(), y - 6.dp.toPx()), Size(2.dp.toPx(), 12.dp.toPx()))
     }
 }

@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/wi" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@drawable/w4_kiremit" android:orientation="vertical" android:padding="16dp">
-    <TextView android:id="@+id/wi_ust" android:layout_width="match_parent" android:layout_height="wrap_content" android:maxLines="1" android:ellipsize="end" android:textColor="#FF1E2326" android:textSize="16sp" android:fontFamily="sans-serif-medium" android:text="İndirme yok" />
-    <TextView android:id="@+id/wi_yuz" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:gravity="center_vertical" android:maxLines="1" android:fontFamily="sans-serif-medium" android:textColor="#FF1E2326" android:autoSizeTextType="uniform" android:autoSizeMinTextSize="16sp" android:autoSizeMaxTextSize="56sp" android:text="Boş" />
-    <ProgressBar android:id="@+id/wi_cubuk" style="?android:attr/progressBarStyleHorizontal" android:layout_width="match_parent" android:layout_height="6dp" android:max="100" android:progressDrawable="@drawable/w4_cubuk" />
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/wi" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@drawable/w4_kiremit" android:padding="12dp">
+<ImageView android:id="@+id/wi_halka" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitCenter" android:contentDescription="@null" />
+<LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:gravity="center" android:paddingStart="24dp" android:paddingEnd="24dp">
+<TextView android:id="@+id/wi_yuz" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="#FFFFFFFF" android:textSize="28sp" android:fontFamily="sans-serif-medium" android:includeFontPadding="false" android:maxLines="1" android:text="Boş" />
+<TextView android:id="@+id/wi_ust" android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" android:textColor="#FFB4BCC4" android:textSize="13sp" android:maxLines="2" android:text="İndirme yok" />
 </LinearLayout>
+</FrameLayout>

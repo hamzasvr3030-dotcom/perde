@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/wb" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@drawable/w4_kehribar" android:orientation="vertical" android:padding="16dp">
-    <ImageView android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:scaleType="fitStart" android:src="@drawable/w4_bag" android:contentDescription="Bağlantı" />
-    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:maxLines="2" android:textColor="#FF1E2326" android:textSize="16sp" android:fontFamily="sans-serif-medium" android:text="Kopyaladığın bağlantıyı indir" />
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/wb" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@drawable/w4_kehribar" android:orientation="vertical" android:gravity="center" android:padding="12dp">
+<ImageView android:layout_width="74dp" android:layout_height="74dp" android:background="@drawable/widget_btn_white" android:scaleType="center" android:src="@drawable/w4_bag" android:contentDescription="@null" />
+<TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:textColor="#FFFFFFFF" android:textSize="15sp" android:fontFamily="sans-serif-medium" android:maxLines="1" android:text="Bağlantıyı indir" />
 </LinearLayout>

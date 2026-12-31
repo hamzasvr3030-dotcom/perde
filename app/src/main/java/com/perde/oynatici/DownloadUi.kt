@@ -124,11 +124,13 @@ fun DownloadScreen(go: (Route) -> Unit) {
         else start(ctx, r, DlOpts.defaults(audio), 0L)
     }
 
-    Page("İndir", null, actions = {
+    Page("İndir", null, actions = { var ac by remember { mutableStateOf(false) }
         IconButton(onClick = { ctx.startActivity(android.content.Intent(ctx, BrowserActivity::class.java)) }) { Icon(Icons.Filled.Public, "Tarayıcı") }
-        IconButton(onClick = { go(Route.DlHistory) }) { Icon(Icons.Filled.History, "Geçmiş") }
-        IconButton(onClick = { accounts = true }) { Icon(Icons.Filled.AccountCircle, "Hesaplar") }
-        IconButton(onClick = { settings = true }) { Icon(Icons.Filled.Tune, "İndirme ayarları") }
+        Box { IconButton(onClick = { ac = true }) { Icon(Icons.Filled.MoreHoriz, "Diğer") }
+            DropdownMenu(ac, { ac = false }) {
+                DropdownMenuItem({ Text("Geçmiş") }, { ac = false; go(Route.DlHistory) }, leadingIcon = { Icon(Icons.Filled.History, null) })
+                DropdownMenuItem({ Text("Hesaplar") }, { ac = false; accounts = true }, leadingIcon = { Icon(Icons.Filled.AccountCircle, null) })
+                DropdownMenuItem({ Text("İndirme ayarları") }, { ac = false; settings = true }, leadingIcon = { Icon(Icons.Filled.Tune, null) }) } }
     }) { Box(Modifier.fillMaxSize()) {
         LazyColumn(contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 32.dp)) {
             item {
@@ -421,8 +423,7 @@ private fun sourceOf(url: String, audio: Boolean, list: Boolean = false): Pair<I
 private fun JobRow(j: Job, compact: Boolean = false) {
     val ctx = LocalContext.current
     val selecting = DlSel.ids.isNotEmpty(); val on = j.id in DlSel.ids
-    Row(Modifier.fillMaxWidth().padding(vertical = if (compact) 2.dp else 5.dp).clip(RoundedCornerShape(Rad))
-        .background(if (on) Accent.copy(alpha = 0.18f) else if (compact) Color.Transparent else Surf)
+    Row(Modifier.fillMaxWidth().padding(vertical = if (compact) 2.dp else 5.dp).then(if (Film && !compact) Modifier.kadrajKaro(28, on || j.state == Job.RUN, 4.dp) else Modifier.clip(RoundedCornerShape(Rad)).background(if (on) Accent.copy(alpha = 0.18f) else if (compact) Color.Transparent else Surf))
         .combinedClickable(onClick = {
             if (selecting) DlSel.ids.toggle(j.id)
             else if (j.state == Job.DONE || (j.state == Job.SKIP && j.file != null)) j.file?.let { playKeys(ctx, listOf(it)) }
@@ -431,7 +432,7 @@ private fun JobRow(j: Job, compact: Boolean = false) {
         if (selecting) SelMark(on)
         if (!compact) {
             val (ic, col) = sourceOf(j.url, j.opts.audio)
-            SourceBadge(ic, col)
+            if (Film && (j.state == Job.RUN || j.state == Job.PAUSED)) Halka(j.progress, 54, 5) { Yz("${(j.progress * 100).toInt()}", 16, kalin = true) } else SourceBadge(ic, col)
         } else Text("${j.index + 1}", color = Muted, fontSize = 12.sp, modifier = Modifier.width(26.dp))
         Column(Modifier.weight(1f).padding(horizontal = 10.dp)) {
             Text(j.title, maxLines = if (compact) 1 else 2, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.Medium, fontSize = 14.sp)
@@ -443,9 +444,9 @@ private fun JobRow(j: Job, compact: Boolean = false) {
                 else -> j.phase
             }
             Text(sub, color = when (j.state) { Job.ERR -> BAD; Job.DONE, Job.SKIP -> OK; else -> Muted }, fontSize = 12.sp, maxLines = 2)
-            if (j.state == Job.RUN || j.state == Job.PAUSED || j.state == Job.Q) LinearProgressIndicator(progress = { j.progress }, modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp).height(if (Film) 4.dp else 6.dp).clip(RoundedCornerShape(3.dp)), color = Accent, trackColor = Surf2, drawStopIndicator = {})
+            if ((!Film || compact) && (j.state == Job.RUN || j.state == Job.PAUSED || j.state == Job.Q)) LinearProgressIndicator(progress = { j.progress }, modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp).height(if (Film) 4.dp else 6.dp).clip(RoundedCornerShape(3.dp)), color = Accent, trackColor = Surf2, drawStopIndicator = {})
             if (j.state == Job.RUN) Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("%${(j.progress * 100).toInt()}", fontWeight = FontWeight.Bold, fontSize = 12.sp, maxLines = 1, softWrap = false)
+                if (!Film || compact) Text("%${(j.progress * 100).toInt()}", fontWeight = FontWeight.Bold, fontSize = 12.sp, maxLines = 1, softWrap = false)
                 Text(if (j.totalBytes > 0) " · ${mbOf(j.gotBytes)}/${if (j.totalExact) "" else "≈"}${mbOf(j.totalBytes)} MB" else "", color = Muted, fontSize = 12.sp,
                     maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                 Text(listOf(j.speed, j.eta.removeSuffix(" kaldı")).filter { it.isNotEmpty() }.joinToString(" · "), color = Muted, fontSize = 12.sp, maxLines = 1, softWrap = false)

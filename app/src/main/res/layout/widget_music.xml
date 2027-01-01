@@ -16,9 +16,9 @@
                 <TextView android:id="@+id/mw_title" android:layout_width="match_parent" android:layout_height="wrap_content"
                     android:singleLine="true" android:ellipsize="end" android:textColor="#FFFFFFFF" android:textSize="17sp" android:fontFamily="sans-serif-medium" android:text="Kadraj" />
                 <TextView android:id="@+id/mw_artist" android:layout_width="match_parent" android:layout_height="wrap_content"
-                    android:singleLine="true" android:ellipsize="end" android:textColor="#FFB4BCC4" android:textSize="13sp" />
+                    android:singleLine="true" android:ellipsize="end" android:textColor="#FFB4B4B8" android:textSize="13sp" />
                 <TextView android:id="@+id/mw_next_t" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="3dp"
-                    android:singleLine="true" android:ellipsize="end" android:textColor="#FFB4BCC4" android:textSize="13sp" />
+                    android:singleLine="true" android:ellipsize="end" android:textColor="#FFB4B4B8" android:textSize="13sp" />
             </LinearLayout>
             <ImageButton android:id="@+id/mw_fav" android:layout_width="40dp" android:layout_height="40dp"
                 android:background="@android:color/transparent" android:src="@drawable/ic_heart" android:contentDescription="Favori" />

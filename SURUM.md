@@ -1,3 +1,4 @@
-Eşik bağlantısı
+Beşiktaş widget'ları
 
-- Çalan şarkının adı ve kapağı Eşik kilit ekranında görünür
+- Oynatıcı, müzik, son eklenenler, kaldığın video, indirme ve bağlantı widget'ları siyah beyaz
+- Arkalarında soluk kartal ve kartal tüyü

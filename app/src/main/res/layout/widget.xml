@@ -6,7 +6,7 @@
     android:background="@drawable/widget_bg"
     android:gravity="center_vertical"
     android:orientation="horizontal"
-    android:padding="10dp">
+    android:padding="10dp" android:clipToOutline="true">
 
     <ImageView
         android:layout_width="40dp"
@@ -39,7 +39,7 @@
             android:layout_height="wrap_content"
             android:ellipsize="end"
             android:singleLine="true"
-            android:textColor="#FFB4BCC4"
+            android:textColor="#FFB4B4B8"
             android:textSize="14sp" />
     </LinearLayout>
 

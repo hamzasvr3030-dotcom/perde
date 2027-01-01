@@ -184,6 +184,11 @@ class EcoProvider : ContentProvider() {
                 if (ListenLog.all().isEmpty()) ListenLog.loadNow(c)
                 K3.song(day)?.let { (t, a) -> Bundle().apply { putString("title", t); putString("artist", a) } } ?: Bundle()
             }
+            // Eşik kilit ekranı: çalan parça ve küçük kapağı
+            "calan" -> Bundle().apply {
+                putBoolean("var", NowState.hasItem && NowState.isMusic); putBoolean("caliyor", NowState.playing); putString("title", NowState.title); putString("artist", NowState.artist); putString("key", NowState.key)
+                if (NowState.hasItem && extras?.getString("key") != NowState.key) MusicWidget.loadArt(c, NowState.key)?.let { b -> putByteArray("art", java.io.ByteArrayOutputStream().also { b.compress(android.graphics.Bitmap.CompressFormat.JPEG, 85, it) }.toByteArray()) }
+            }
             "watch" -> { Stats.flush(); val (f, l) = K3.watch(day); Bundle().apply { putInt("fun", f); putInt("lesson", l) } }
             else -> null
         }

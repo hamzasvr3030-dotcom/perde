@@ -374,7 +374,7 @@ class MusicWidget : AppWidgetProvider() {
             }.start()
         }
 
-        private fun loadArt(ctx: Context, key: String): Bitmap? = try {
+        fun loadArt(ctx: Context, key: String): Bitmap? = try {
             val s = Music.byKey(key)
             var b: Bitmap? = null
             if (s != null && Build.VERSION.SDK_INT >= 29) b = try { ctx.contentResolver.loadThumbnail(s.uri, Size(256, 256), null) } catch (_: Exception) { null }
